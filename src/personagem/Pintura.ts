@@ -21,6 +21,12 @@ const TEXTURA: Record<Mat, number> = {
   [Mat.Liso]: 0,
 };
 
+/** Nas cores escuras a mesma variação de brilho pesa mais (o preto vira chuvisco): ela diminui com o brilho. */
+function pesoDaTextura(hex: number) {
+  const l = (((hex >> 16) & 255) + ((hex >> 8) & 255) + (hex & 255)) / 765;
+  return Math.max(0.05, Math.min(1, (l / 0.4) ** 2));
+}
+
 const B = 256, OFS = 128;
 const chave = (x: number, y: number, z: number) => ((x + OFS) * B + (y + OFS)) * B + (z + OFS);
 const coords = (k: number): [number, number, number] => {
@@ -72,7 +78,7 @@ export class Grade {
   }
   modelo() {
     const m = new Modelo();
-    this.cada((x, y, z, c, mat) => m.ponto(x, y, z, TEXTURA[mat] ? variar(c, x, y, z, TEXTURA[mat]) : c));
+    this.cada((x, y, z, c, mat) => m.ponto(x, y, z, TEXTURA[mat] ? variar(c, x, y, z, TEXTURA[mat] * pesoDaTextura(c)) : c));
     return m;
   }
 }
