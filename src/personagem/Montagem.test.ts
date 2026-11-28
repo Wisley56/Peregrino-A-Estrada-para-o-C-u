@@ -126,6 +126,22 @@ describe('Montagem', { timeout: 60_000 }, () => {
     expect(pintarParte('cabeca', visualDe(i), m).corEm(3, 6, 11)).toBe(olho);
   });
 
+  it('a corrente passa por baixo do colarinho clerical', () => {
+    const id = copiar(identidadePadrao());
+    id.pecas = { tronco: { id: 'batina', cores: [0x1c1c22, 0x34343c, 0x1c1c22] } };
+    const m = medidas(id), y = m.tronco.corpo;
+    const sem = pintarParte('tronco', visualDe(id), m);
+    id.pecas.pescoco = { id: 'crucifixo', cores: [0xd8b040] };
+    const com = pintarParte('tronco', visualDe(id), m);
+    let gola = 0;
+    sem.cada((x, yy, z, c, _mat, corpo) => {
+      if (yy !== y || corpo) return;
+      gola++;
+      expect(com.corEm(x, y, z), `${x},${z}`).toBe(c);
+    });
+    expect(gola).toBeGreaterThan(0);
+  });
+
   it('a pinta posta sobre o olho não aparece', () => {
     const id = copiar(identidadePadrao());
     id.marcas.pontos = [{ tipo: 'pinta', parte: 'cabeca', x: 3, y: 6, z: 11 }];

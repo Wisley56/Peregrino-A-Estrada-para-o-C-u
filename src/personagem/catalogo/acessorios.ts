@@ -77,7 +77,8 @@ function corrente(p: Pintura, cor: Cor, fundo: number, mat = Mat.Metal, conta?: 
   for (let x = f.x0 - 1; x <= f.x1 + 1; x++)
     for (let z = f.z0 - 1; z <= f.z1 + 1; z++) {
       const borda = x < f.x0 || x > f.x1 || z < f.z0 || z > f.z1;
-      if (borda) p.ponto(x, corpo, z, cor, mat);
+      // a corrente passa por baixo da gola: onde já há roupa (o colarinho clerical, a gola da camisa), ela não aparece
+      if (borda && !(p.g.tem(x, corpo, z) && !p.g.ehCorpo(x, corpo, z))) p.ponto(x, corpo, z, cor, mat);
     }
   // as duas pernas do V, dos lados do pescoço até a ponta
   const yb = corpo - fundo;
