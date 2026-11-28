@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARFAGEM_LIVRE } from '../core/Camera';
 import { REGIOES } from '../historia/Regioes';
+import type { Mundo } from '../mundo/Mundo';
 import { Parte } from './Sistema';
 
 /** A câmera de jogo (dentro das capelas, no barco, na confissão), a de conversa, a da criação, a mira e o quadro. */
@@ -17,11 +18,11 @@ export class SistemaCameras extends Parte {
     const historia = !this.ctx.regioes.dormente;
     if (naCapela && historia && this.ctx.comecou && !this.ctx.hud.dialogoAberto) for (const m of this.ctx.modulos) m.naCapela?.();
     // no galinheiro da Bahia (e na enfermaria), o mesmo: o telhado some e a câmera passa por cima das paredes
-    const hosp = this.ctx.area === this.ctx.bahiaBaixa ? this.ctx.bahiaBaixa.hospital : null;
+    const hosp = this.ctx.area.id === 'bahiabaixa' ? this.ctx.bahiaBaixa.hospital : null;
     const noHospital = !!hosp && hosp.dentro(this.ctx.peregrino.pos);
     hosp?.mostrarTelhado(!noHospital);
     const dentro = naCapela || noHospital;
-    if (this.ctx.area !== this.ctx.cripta) {
+    if (this.ctx.area.id !== 'cripta') {
       this.ctx.camera.subirAoBater = dentro && !this.ctx.sacramentos.emConfissao;
       this.ctx.camera.arfagemMin = dentro && !this.ctx.sacramentos.emConfissao ? 0.35 : ARFAGEM_LIVRE;
     }
@@ -43,20 +44,20 @@ export class SistemaCameras extends Parte {
     const alturaCam = naCapela ? (x: number, z: number) => cap!.alturaCamera(x, z, chao) : noHospital ? (x: number, z: number) => hosp!.alturaCamera(x, z, chao) : chao;
     this.ctx.camera.atualizar(dt, this.ctx.peregrino.posVisual, alvoCam, alturaCam);
     if (this.ctx.comecou) this.ctx.conversa.atualizarConversa(dt, alturaCam);
-    if (this.ctx.area === this.ctx.navio) this.ctx.navio.balancar(this.ctx.camera.cam);
+    if (this.ctx.area.id === 'navio') this.ctx.navio.balancar(this.ctx.camera.cam);
     if (this.ctx.modoCriacao) this.quadroCriacao(dt);
     this.ctx.hud.posicionarMira(this.ctx.combate.travado ? this.ctx.combate.travado.centro().add(new THREE.Vector3(0, 0.9, 0)) : null, this.ctx.camera.cam);
     this.ctx.combate.atualizarMiraLivre(dt);
     const cor = this.ctx.ambiente.corVisivel(dt);
-    const ar = this.ctx.regioes.areaDaRegiao();
-    this.ctx.hud.atualizar(dt, this.ctx.estado, cor, REGIOES[ar.id].barraDeCor);
+    this.ctx.hud.atualizar(dt, this.ctx.estado, cor, REGIOES[this.ctx.regioes.idDaRegiao()].barraDeCor);
     this.ctx.ambiente.misturarAmbiente(dt);
 
     // sol acompanha o peregrino para a sombra ficar nítida por perto
     const p = this.ctx.peregrino.pos;
     this.ctx.ambiente.sol.position.set(p.x + 30, p.y + 45, p.z - 40);
     this.ctx.ambiente.sol.target.position.copy(p);
-    this.ctx.mundo.luzFogueira.intensity = 7 + Math.sin(performance.now() * 0.013) * 1.2 + Math.sin(performance.now() * 0.031) * 0.8;
+    const vale = this.ctx.carga.area('vale') as Mundo | undefined;
+    if (vale) vale.luzFogueira.intensity = 7 + Math.sin(performance.now() * 0.013) * 1.2 + Math.sin(performance.now() * 0.031) * 0.8;
     this.ctx.combate.flashLuz.intensity = Math.max(0, this.ctx.combate.flashLuz.intensity - dt * 40);
 
     this.ctx.ambiente.ceu.position.copy(this.ctx.camera.cam.position); // o céu acompanha a câmera (o deserto fica longe da origem)

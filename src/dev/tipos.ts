@@ -36,6 +36,8 @@ export interface PontoDev {
 export interface AreaDev {
   id: IdArea;
   nome: string;
+  /** A região da área está carregada (sem ela, não há pontos: o painel oferece carregar). */
+  carregada: boolean;
   pontos: PontoDev[];
 }
 
@@ -82,7 +84,11 @@ export interface GanchosDev {
   chefes(): ChefeDev[];
   info(): InfoDev;
   /** Vai a um ponto (troca de área com o véu, ou teleporta direto se já estiver nela). */
-  irPara(area: IdArea, pos: THREE.Vector3, rumo?: number): void;
+  irPara(area: IdArea, pos: THREE.Vector3, rumo?: number): Promise<void>;
+  /** Carrega a região da área (as regiões vêm sob demanda). */
+  preparar(area: IdArea): Promise<void>;
+  /** As regiões carregadas agora e quanto custou montar cada uma. */
+  carga(): string;
   /** Recria sombras, portas, NPCs e arenas a partir das flags e vitórias atuais. */
   recarregarProgresso(): void;
   /** Começa uma sessão sem espaço de jogo (nada é salvo), opcionalmente já numa área. */

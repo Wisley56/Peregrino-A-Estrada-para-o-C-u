@@ -7,22 +7,37 @@ import { DURACAO_CARINHO } from '../entidades/Peregrino';
 import { MARCA, type Interacao } from './Interacoes';
 import { type Sistema, Parte } from './Sistema';
 
+/** A ordem que dá a semente da fauna de cada área (a de sempre: a mesma distribuição em toda partida). */
+const SEMENTES: IdArea[] = ['vale', 'cripta', 'deserto', 'meiodia', 'cidade', 'bahiabaixa', 'bahiaalta', 'creta', 'navio', 'naufragio', 'malta'];
+
 /** Os bichos de cada região e os do ermo, e o carinho nos mansos. */
 export class SistemaFauna extends Parte implements Sistema {
   /** A fauna de cada região (só a da área atual aparece e se mexe). */
   faunas = new Map<IdArea, Fauna>();
 
-  /** Cria a fauna de todas as regiões (a mesma distribuição em toda partida). */
-  async povoarFauna() {
-    const areas = [this.ctx.mundo, this.ctx.cripta, this.ctx.deserto, this.ctx.meiodia, this.ctx.cidade, this.ctx.bahiaBaixa, this.ctx.bahiaAlta, this.ctx.creta, this.ctx.navio, this.ctx.naufragio, this.ctx.malta] as Area[];
+  /** Cria a fauna das áreas de uma região que acabou de carregar (a mesma distribuição em toda partida). */
+  async povoarAreas(areas: Area[]) {
     await Promise.all(
-      areas.map(async (a, i) => {
+      // o palácio não tem bichos
+      areas.filter((a) => SEMENTES.includes(a.id)).map(async (a) => {
         const fauna = new Fauna(a);
-        await fauna.povoar(a.povoamento?.() ?? [], 101 + i * 7919);
+        await fauna.povoar(a.povoamento?.() ?? [], 101 + SEMENTES.indexOf(a.id) * 7919);
         this.faunas.set(a.id, fauna);
         this.ctx.cena.add(fauna.grupo);
       }),
     );
+  }
+
+  /** Tira de cena a fauna de uma área liberada (a memória é devolvida junto com a da região). */
+  esquecer(id: IdArea) {
+    const f = this.faunas.get(id);
+    if (!f) return;
+    this.ctx.cena.remove(f.grupo);
+    this.faunas.delete(id);
+  }
+
+  /** Cria a fauna do ermo (na largada; a das regiões vem com cada uma). */
+  async povoarErmo() {
     // o ermo: a vegetação e os bichos da terra de ligação (que não entram no mar: o nível mínimo é o do mar)
     const ermo = this.ctx.ermo;
     const faunaDoErmo = new Fauna({ altura: (x, z) => ermo.altura(x, z), colidir: (q, r) => ermo.colidir(q, r), nivelMinimo: NIVEL_MAR + 0.2 });
@@ -30,8 +45,6 @@ export class SistemaFauna extends Parte implements Sistema {
     await ermo.recheio.carregar();
     this.faunas.set('ermo', faunaDoErmo);
     this.ctx.cena.add(faunaDoErmo.grupo);
-    this.ctx.interacoes.criarInteracoes();
-    this.ctx.ambiente.aplicarAmbiente();
   }
 
   /** "F: fazer carinho" em cada bicho manso da área. */

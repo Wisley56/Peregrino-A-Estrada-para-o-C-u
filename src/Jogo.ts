@@ -96,6 +96,11 @@ export class Jogo {
     return this.ctx.ermo;
   }
 
+  /** Onde começa a peregrinação (o início do Vale). */
+  inicio(): [number, number, number] {
+    return this.ctx.marco('vale.inicio').toArray() as [number, number, number];
+  }
+
   lugarDoPonto(id: string) {
     return this.ctx.viagem.lugarDoPonto(id);
   }
@@ -138,10 +143,10 @@ export class Jogo {
   async carregar() {
     const ctx = this.ctx;
     ctx.mundoLeve = await carregarMundoLeve(urlMundoLeve);
-    await Promise.all(ctx.modulos.map((m) => m.carregar?.()));
-    await ctx.fauna.povoarFauna();
-    ctx.estado.checkpoint = ctx.mundo.inicio.toArray() as [number, number, number];
-    ctx.regioes.posicionarNoCheckpoint();
+    await ctx.fauna.povoarErmo();
+    ctx.estado.checkpoint = this.inicio();
+    await ctx.regioes.irAoCheckpoint();
+    ctx.interacoes.criarInteracoes();
     ctx.renderer.setAnimationLoop(() => this.quadro());
   }
 
@@ -149,14 +154,14 @@ export class Jogo {
    * Abre um espaço de jogo: com save, continua de onde parou; vazio, começa um jogo novo
    * (passando pela criação do personagem).
    */
-  iniciarSlot(slot: number) {
+  async iniciarSlot(slot: number) {
     this.ctx.agenda.limpar();
     const temSave = this.ctx.estado.carregarSlot(slot);
     this.ctx.mapas.minimapa.esquecer('deserto');
     this.ctx.mapas.areaNoMapa = '';
     this.reconstruirMundo();
-    if (!temSave) this.ctx.estado.checkpoint = this.ctx.mundo.inicio.toArray() as [number, number, number];
-    this.ctx.regioes.posicionarNoCheckpoint();
+    if (!temSave) this.ctx.estado.checkpoint = this.inicio();
+    await this.ctx.regioes.irAoCheckpoint();
     if (this.ctx.estado.identidade === null) this.abrirCriacao();
     else this.comecar();
   }
@@ -207,8 +212,9 @@ export class Jogo {
     this.ctx.estado.zerar();
     this.ctx.estado.slot = null;
     this.reconstruirMundo();
-    this.ctx.estado.checkpoint = this.ctx.mundo.inicio.toArray() as [number, number, number];
-    this.ctx.regioes.posicionarNoCheckpoint();
+    this.ctx.estado.checkpoint = this.inicio();
+    // o fundo da tela inicial é o Vale (que fica carregado: é o checkpoint agora)
+    void this.ctx.regioes.irAoCheckpoint();
     this.aoVoltarAoTitulo();
   }
 

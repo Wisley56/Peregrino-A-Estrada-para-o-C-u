@@ -3,7 +3,11 @@ import { ARFAGEM_LIVRE } from '../core/Camera';
 import { AMBIENTES, REGIOES, type Ambiente as AmbienteDaRegiao, type NomeAmbiente } from '../historia/Regioes';
 import { construirCeu } from '../mundo/Cenario';
 import type { Contexto } from '../jogo/Contexto';
+import type { IdArea } from '../mundo/Area';
 import { Parte } from './Sistema';
+
+/** As áreas fechadas (fora do mapa): só aparecem com o peregrino dentro delas. */
+const INTERIORES: IdArea[] = ['cripta', 'meiodia', 'palacio', 'navio'];
 
 /** A luz, a névoa e o céu de um lugar (para passar de um ambiente a outro aos poucos). */
 interface Ambiente {
@@ -81,15 +85,14 @@ export class SistemaAmbiente extends Parte {
 
   /** Luz, névoa e o que fica visível em cada área. */
   aplicarAmbiente() {
-    const naCripta = this.ctx.area === this.ctx.cripta;
-    const noPoco = this.ctx.area === this.ctx.meiodia;
-    const noBanquete = this.ctx.area === this.ctx.banquete;
+    const naCripta = this.ctx.area.id === 'cripta';
+    const noNavio = this.ctx.area.id === 'navio';
     this.mistura = null;
-    this.ctx.cripta.grupo.visible = naCripta;
-    this.ctx.meiodia.grupo.visible = noPoco;
-    this.ctx.banquete.grupo.visible = noBanquete;
-    const noNavio = this.ctx.area === this.ctx.navio;
-    this.ctx.navio.grupo.visible = noNavio;
+    // os interiores (de pacotes carregados) só aparecem com o peregrino dentro
+    for (const id of INTERIORES) {
+      const a = this.ctx.carga.area(id);
+      if (a) a.grupo.visible = a === this.ctx.area;
+    }
     // as regiões ao ar livre e o ermo ficam para o fim (verRegioes), depois de a névoa dizer até onde se vê
     // os bichos do ermo andam na terra de ligação, que se vê de dentro das regiões também
     for (const [id, fauna] of this.ctx.fauna.faunas) fauna.grupo.visible = id === this.ctx.area.id || (id === 'ermo' && this.ctx.regioes.aberto);
@@ -154,8 +157,8 @@ export class SistemaAmbiente extends Parte {
 
   /** A cor da região onde o peregrino está: a de cada região vem do módulo dela; a cripta e o ermo usam a do Vale. */
   corAtual() {
-    const a = this.ctx.regioes.areaDaRegiao();
-    for (const m of this.ctx.modulos) if (m.cor && m.areas.includes(a.id)) return m.cor(a.id);
+    const id = this.ctx.regioes.idDaRegiao();
+    for (const m of this.ctx.modulos) if (m.cor && m.areas.includes(id)) return m.cor(id);
     return this.ctx.estado.cor;
   }
 

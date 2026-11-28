@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Barco } from '../entidades/Barco';
+import { pontoDeViagem } from '../mundo/aberto/Geografia';
 import { MARCA, type Interacao } from './Interacoes';
 import { Parte } from './Sistema';
 
@@ -18,7 +19,8 @@ export class SistemaNavegacao extends Parte {
     const l = this.ctx.viagem.lugarDoPonto(id);
     let achou: { x: number; z: number; rumo: number } | null = null;
     if (l) {
-      const evitar = [{ x: this.ctx.bahiaBaixa.saveiro.x - 7, z: this.ctx.bahiaBaixa.saveiro.z, r: 9 }];
+      const saveiro = this.ctx.marco('bahiabaixa.saveiro');
+      const evitar = [{ x: saveiro.x - 7, z: saveiro.z, r: 9 }];
       for (let r = 5; r <= 60 && !achou; r += 1.5)
         for (let k = 0; k < 32 && !achou; k++) {
           const a = (k / 32) * Math.PI * 2;
@@ -27,8 +29,17 @@ export class SistemaNavegacao extends Parte {
           if (this.ctx.barco.cabe(this.ctx.ermo, x, z, a) && Barco.profundidade(this.ctx.ermo, x, z) > 0.9) achou = { x, z, rumo: a };
         }
     }
-    this.ancoradouros.set(id, achou);
+    // sem a região do cais, a água dela é a do mar e o chão é o assado: a conta se refaz quando ela carregar
+    const area = pontoDeViagem(id)?.area;
+    if (!area || this.ctx.carga.area(area)) this.ancoradouros.set(id, achou);
     return achou;
+  }
+
+  /** Uma região carregou: os ancoradouros perto dela se refazem, e o barco sem lugar no save vai para o cais. */
+  aoCarregarRegiao() {
+    this.ancoradouros.clear();
+    const b = this.ctx.barco, a = this.ancoradoEm;
+    if (!this.ctx.estado.barco && !b.aBordo && a && b.pos.x === a.x && b.pos.z === a.z) this.porBarco();
   }
 
   /** Põe o barco onde o save diz, ou ancorado no cais da Bahia. */
@@ -37,7 +48,11 @@ export class SistemaNavegacao extends Parte {
     const b = this.ctx.estado.barco;
     const a = b ? { x: b[0], z: b[1], rumo: b[2] } : this.ancoradouro('bahia_cais');
     if (a) this.ctx.barco.colocar(a.x, a.z, a.rumo, this.ctx.ermo);
+    this.ancoradoEm = !b && a ? { x: this.ctx.barco.pos.x, z: this.ctx.barco.pos.z } : null;
   }
+
+  /** Onde `porBarco` deixou o barco no cais (sem lugar no save); null depois que ele sai de lá. */
+  private ancoradoEm: { x: number; z: number } | null = null;
 
   guardarBarco() {
     const b = this.ctx.barco;

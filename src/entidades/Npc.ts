@@ -44,6 +44,14 @@ export class Npc {
     return melhor;
   }
 
+  /** Esquece os NPCs que estão dentro de `grupo` (a região foi liberada). */
+  static descartarDe(grupo: THREE.Object3D) {
+    Npc.todos = Npc.todos.filter((n) => {
+      for (let o: THREE.Object3D | null = n.raiz; o; o = o.parent) if (o === grupo) return false;
+      return true;
+    });
+  }
+
   /** Todos os NPCs criados, de todas as áreas (só leitura). */
   static get lista(): readonly Npc[] {
     return Npc.todos;

@@ -219,6 +219,8 @@ class PainelDev {
       }
       case 'mira':
         return this.acao(() => this.irParaMira());
+      case 'carregar':
+        return void g.preparar(d.area as IdArea).then(() => this.renderizar(true));
       case 'pontos':
         return this.acao(() => {
           if (d.op === 'todos') for (const p of PONTOS_DE_VIAGEM) g.estado.pontos.add(p.id);
@@ -348,15 +350,18 @@ class PainelDev {
     }
   }
 
-  /** Aplica uma etapa de progresso e leva o peregrino para onde ela começa. */
-  etapa(id: string) {
+  /** Aplica uma etapa de progresso e leva o peregrino para onde ela começa (a região carrega antes). */
+  async etapa(id: string) {
+    let area: IdArea = 'vale', ponto = 0;
     this.acao(() => {
       const etapa = aplicarEtapa(this.g.estado, id);
       this.g.recarregarProgresso();
-      const area = this.g.areas().find((a) => a.id === etapa.area)!;
-      const p = area.pontos[etapa.ponto] ?? area.pontos[0];
-      this.g.irPara(area.id, p.pos, p.rumo);
+      [area, ponto] = [etapa.area, etapa.ponto];
     });
+    await this.g.preparar(area);
+    const a = this.g.areas().find((x) => x.id === area)!;
+    const p = a.pontos[ponto] ?? a.pontos[0];
+    await this.g.irPara(a.id, p.pos, p.rumo);
     this.renderizar(true);
   }
 
@@ -401,9 +406,9 @@ class PainelDev {
     const g = this.g;
     const atual = g.info().area;
     const areas = g.areas().map((a) => `
-      <section class="${a.id === atual ? 'atual' : ''}"><h3>${esc(a.nome)}</h3><div class="chips">${a.pontos
+      <section class="${a.id === atual ? 'atual' : ''}"><h3>${esc(a.nome)}</h3><div class="chips">${a.carregada ? a.pontos
         .map((p, i) => `<button data-acao="ir" data-area="${a.id}" data-ponto="${i}">${esc(p.nome)}</button>`)
-        .join('')}</div></section>`).join('');
+        .join('') : `<button data-acao="carregar" data-area="${a.id}">carregar a região</button>`}</div></section>`).join('');
     return `
       <section><div class="linha"><span>Posição <code>${fmt(g.peregrino.pos)}</code></span><button data-acao="copiar" title="Copia como THREE.Vector3">copiar</button></div>
       <div class="chips"><button data-acao="mira">Ir para a mira (F6)</button><button data-acao="dialogo">Pular diálogo</button></div></section>
@@ -526,6 +531,7 @@ class PainelDev {
       `ação ${g.peregrino.acao} · chão ${g.peregrino.noChao ? 'sim' : 'não'} · travado ${i.travado ?? '—'}`,
       `chefe ${i.chefe ?? '—'}`,
       ...(i.mundo ? [i.mundo] : []),
+      `regiões carregadas: ${g.carga()}`,
       `tempo ×${this.op.escalaTempo}${this.op.invencivel ? ' · invencível' : ''}${this.op.energiaInfinita ? ' · energia ∞' : ''}${this.op.velocidade !== 1 ? ` · vel ×${this.op.velocidade}` : ''}`,
     ].join('\n');
   }

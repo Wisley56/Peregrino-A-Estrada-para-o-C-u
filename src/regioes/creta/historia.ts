@@ -80,7 +80,7 @@ export class HistoriaDeCreta extends Parte implements ModuloRegiao {
         ativa: () => f('creta_conselho'),
         rotulo: 'F: embarcar com Paulo',
         tipo: MARCA.lugar,
-        agir: () => this.ctx.dialogos.tocar('creta_embarcar', () => this.ctx.historias.navio.embarcar()),
+        agir: () => this.ctx.dialogos.tocar('creta_embarcar', () => void this.ctx.carga.garantir('navio').then(() => this.ctx.historias.navio.embarcar())),
       },
       { pos: () => k.barcoDeVolta, raio: 3, rotulo: 'F: voltar de barco à Bahia', tipo: MARCA.saida, agir: () => this.ctx.dialogos.tocar('creta_barco_volta', () => this.ctx.viagem.fazerViagem()) },
     ];
