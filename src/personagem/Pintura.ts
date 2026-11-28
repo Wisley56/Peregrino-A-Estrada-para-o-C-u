@@ -17,7 +17,7 @@ const TEXTURA: Record<Mat, number> = {
   [Mat.Tecido]: 0.035,
   [Mat.Couro]: 0.05,
   [Mat.Metal]: 0,
-  [Mat.Cabelo]: 0.05,
+  [Mat.Cabelo]: 0.03,
   [Mat.Liso]: 0,
 };
 

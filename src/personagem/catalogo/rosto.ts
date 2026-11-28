@@ -134,20 +134,20 @@ const sobr = (p: Pintura) => p.v.corSobrancelhas;
 
 export const SOBRANCELHAS: OpcaoRosto[] = [
   { id: 'nenhuma', nome: 'Nenhuma', pintar() {} },
-  { id: 'finas', nome: 'Finas', pintar: (p) => fila(p, 2, 5, 8, sobr(p), Mat.Cabelo) },
+  { id: 'finas', nome: 'Finas', pintar: (p) => fila(p, 2, 4, 8, sobr(p), Mat.Cabelo) },
   {
     id: 'grossas', nome: 'Grossas',
     pintar(p) {
-      fila(p, 2, 5, 8, sobr(p), Mat.Cabelo);
+      fila(p, 1, 4, 8, sobr(p), Mat.Cabelo);
       fila(p, 2, 4, 9, sobr(p), Mat.Cabelo);
     },
   },
   {
     id: 'arqueadas', nome: 'Arqueadas',
     pintar(p) {
-      par(p, 2, 8, sobr(p), Mat.Cabelo);
-      fila(p, 3, 4, 9, sobr(p), Mat.Cabelo);
-      par(p, 5, 8, sobr(p), Mat.Cabelo);
+      par(p, 1, 8, sobr(p), Mat.Cabelo);
+      fila(p, 2, 3, 9, sobr(p), Mat.Cabelo);
+      par(p, 4, 8, sobr(p), Mat.Cabelo);
     },
   },
   { id: 'unidas', nome: 'Unidas', pintar: (p) => fila(p, 2, Math.floor(p.m.cabeca.w / 2) - 1, 8, sobr(p), Mat.Cabelo) },
