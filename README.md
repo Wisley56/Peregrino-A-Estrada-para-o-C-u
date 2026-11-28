@@ -28,7 +28,7 @@ por código, o som é sintetizado na hora e o projeto inteiro é software livre.
   <img src="docs/imagens/deserto.jpg" alt="O peregrino encontra Santo Antão na caverna do Deserto das Vozes" width="49%">
   <img src="docs/imagens/acidia.jpg" alt="A Acídia e seus reflexos no Poço do Meio-Dia" width="49%">
   <img src="docs/imagens/dons.jpg" alt="A rosácea de vitral dos Sete Dons" width="49%">
-  <img src="docs/imagens/criacao.jpg" alt="A criação do personagem" width="49%">
+  <img src="docs/imagens/criacao.jpg" alt="A criação do personagem, com as abas de corpo, rosto, marcas, cabelo, roupas e acessórios" width="49%">
 </p>
 
 - **O Vale**: estrada de terra, lago, pasto, pinheiros e a capela no alto do monte. Cada sombra vencida devolve um
@@ -41,7 +41,9 @@ por código, o som é sintetizado na hora e o projeto inteiro é software livre.
 - **Conversas encenadas**: ao falar com alguém, a câmera passa a planos de cinema (o rosto de quem fala e, nas
   escolhas, o seu), e os personagens gesticulam: acenam, abrem os braços, abençoam, baixam a cabeça.
 - **Os Sete Dons**: uma rosácea de vitral onde as graças conquistadas fortalecem cada dom.
-- **Seu peregrino**: nome, corpo, pele, cabelo, roupa e chapéu à sua escolha. Ele envelhece ao longo da história.
+- **Seu peregrino**: corpo masculino ou feminino, altura e compleição, rosto traço a traço, sardas, pintas e sinais
+  postos à mão, 28 cabelos, 42 peças de roupa e 30 acessórios, antigos e modernos (da túnica e da batina ao tênis e
+  ao moletom), em cores livres. Há visuais prontos para começar, e ele envelhece ao longo da história.
 
 ## Jogar
 

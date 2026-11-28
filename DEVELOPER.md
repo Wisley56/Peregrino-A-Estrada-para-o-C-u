@@ -58,6 +58,8 @@ O protótipo 2D anterior (Phaser) continua em `../jogo`, como referência de sis
   de viagem tem lugar de chegada, e falha se o tempo do jogo parar, se o WebGL cair ou se houver erro no console. Localmente usa o
   Edge instalado; na CI, o Chromium. Não é teste de jogabilidade: serve para pegar quebras grosseiras. Também
   confere que o mundo leve (`mundo-leve.bin`) está em dia com as regiões: se falhar, rode `npm run assar`.
+  `criacao.spec.ts` abre a criação pela tela inicial, passa por todas as abas, aplica um visual pronto, sorteia,
+  desfaz e confere que o jogo começa com a identidade escolhida.
 - **Memória (`testes/fumaca/memoria.spec.ts`):** dá duas voltas iguais pelas regiões (Deserto, Bahia, Malta e de volta
   ao Vale) e falha se, no fim, ficar outra região carregada além do Vale ou se a segunda volta subir as geometrias
   ou as texturas do `renderer.info.memory` além de uma folga. A primeira volta é aquecimento: o three.js conta o que
@@ -215,12 +217,14 @@ src/
   fauna/     Especies (fichas), Corpo (esqueletos do Veloren), Animal (comportamento), Fauna (povoamento por área)
   entidades/ Peregrino, Npc (base de quem conversa), Sombra, Guardiao (Mamom e a interface Chefe),
              Acedia, Antao e Francisco (fichas de NPC com modelo próprio), Romanos, Companheiros e GenteDeCreta, Pomba
-  core/      Aparencia (identidade e paletas), Camera, Entrada (teclado, mouse e controle), Controle (gamepad),
+  personagem/ o peregrino do jogador: Identidade, Medidas, Corpo, Pintura, Marcas, Montagem, Sorteio e o catalogo/
+             (cabelos, rosto, roupas, acessórios, cores, visuais prontos); veja Personagem
+  core/      Aparencia (reexporta a identidade), Camera, Entrada (teclado, mouse e controle), Controle (gamepad),
              Estado (save), Dons, Preferencias, Ruido, Som, PassoFixo, Agenda, Eventos
   historia/  registros da história: Flags, EventosInk, ConferirInk (conferência dos .ink) e Regioes (fichas)
   config/    ajustes (os números de jogabilidade)
   fx/        Efeitos (pós-processamento)
-  ui/        Hud, Criacao, Menu, Minimapa, Pausa, Configuracoes, Dons (rosácea), IconesDons, Vitral, creditos,
+  ui/        Hud, criacao/ (Criador, Miniaturas, SeletorCor), Menu, Minimapa, Pausa, Configuracoes, Dons (rosácea), IconesDons, Vitral, creditos,
              NavegacaoControle (menus pelo controle), Rotulos (nomes dos botões e troca das dicas)
   dev/       modo desenvolvedor (só no npm run dev): Dev (painel F9, overlay F3), Ganchos (o que o painel usa do jogo),
              Progresso (etapas), tipos
@@ -236,6 +240,7 @@ docs/imagens/            banner e capturas de tela do README (1920×1080, gráfi
 tools/vite-plugin-ink.ts compila os roteiros Ink no build
 tools/fauna-veloren.mjs  importa a fauna do Veloren (modelos e montagem)
 tools/verificar-build.mjs confere que o modo dev não foi para o build
+tools/capturar-criacao.mjs tira a foto da criação para o README
 ```
 
 ## Saves e preferências
@@ -1118,6 +1123,104 @@ cajado e a lamparina usam molas amortecidas (`Mola`, integrada em passos de 1/12
 secundário. Ações como `golpe`, `rezar` e `carinho` sobrepõem a pose. No `carinho`, ele se ajoelha para os
 bichos pequenos ou fica de pé para os grandes (`carinhoAlto`).
 
+## Personagem
+
+O peregrino do jogador é montado por código, em voxels finos (`F` = 4,25 cm, metade do voxel dos NPCs), a partir
+da `Identidade` que a criação produz e o save guarda.
+
+**Arquivos (`src/personagem/`)**
+
+| Arquivo | Papel |
+|---|---|
+| `tipos.ts` | `Identidade` (`versao: 2`), `Encaixe`, `Parte`, `Marca`, `Rosto` e `PecaVestida` (`{ id, cores }`, cores em hexadecimal). |
+| `Identidade.ts` | Os padrões, `normalizar` (valida e completa; item desconhecido cai no padrão do encaixe) e a migração do formato antigo. `core/Aparencia.ts` só reexporta. |
+| `Medidas.ts` | As proporções a partir do corpo (masculino ou feminino), da altura (5 níveis) e da compleição: larguras de cada fileira do tronco, comprimentos dos membros, cintura e peito. Os pivôs do rig vêm daqui. |
+| `Corpo.ts` | O volume de pele de cada parte, já com a silhueta. |
+| `Pintura.ts` | A `Grade` de uma parte e o pincel (`Pintura`) que os itens usam. |
+| `Marcas.ts` | Sardas (intensidade e área) e as marcas postas à mão (pinta, sinal, cicatriz), guardadas como parte + voxel. |
+| `Montagem.ts` | `montarPeregrino(visual)`: pinta cada parte (pele, rosto, marcas, peças, cabelo) e devolve as malhas por articulação. `voxelAcertado` traduz um clique no boneco em parte + voxel (o pincel de marcas). |
+| `Sorteio.ts` | O "Sortear" da criação: uma época por vez e cores das paletas, sem mexer no nome nem no corpo. |
+| `catalogo/` | Os dados: `cabelos.ts`, `rosto.ts`, `roupas.ts`, `acessorios.ts`, `cores.ts` (paletas), `visuais.ts` (visuais prontos), `molde.ts` (ajudantes de costura) e `index.ts` (busca por id e `ORDEM_ENCAIXES`). |
+
+A tela fica em `src/ui/criacao/`: `Criador.ts` (abas, fichas, desfazer e refazer, pincel de marcas, câmera por aba
+via `quadroCriacao` em `sistemas/Cameras.ts`), `Miniaturas.ts` (cada cartão é renderizado fora da tela, dois por
+quadro, e guardado em cache) e `SeletorCor.ts` (a cor livre). A tela é gerada do catálogo: um item novo aparece
+sozinho no seletor, no sorteio e nas miniaturas.
+
+**Coordenadas de cada parte** (frente em +z):
+
+- perna: a coxa vai de y = 0 a `m.perna.coxa` (o quadril no topo); a canela, de y = 0 a `m.perna.canela`, com o pé
+  embaixo;
+- tronco: y = 0 no quadril; as fileiras de 0 a `m.tronco.corpo` são o corpo, as de cima o pescoço. Abaixo de 0 só
+  cabe a saia das roupas;
+- braço: y = 0 na ponta da mão, `m.braco.comp` no ombro;
+- cabeça: 12 × 12 × 12, o rosto em z = 11 e o queixo em y = 0 (boca na fileira 2, nariz em 4 e 5, olhos em 5 e 6,
+  sobrancelhas em 8 e 9, franja a partir de 10);
+- `chapeu`: a parte que balança no passo, por cima da cabeça.
+
+Use sempre as `Medidas` (`p.m`), nunca números fixos: a mesma peça veste os dois corpos, as 5 alturas e as 3
+compleições.
+
+**Ordem da pintura** em cada parte: o corpo (pele); na cabeça, os traços do rosto, as rugas da idade, barba e bigode;
+as marcas (só onde há pele à mostra); as peças, na ordem de `ORDEM_ENCAIXES` (pernas, pés, tronco, por cima,
+pescoço, pulsos, costas, olhos, orelhas, cabeça); o cabelo; o item de cabeça. O que vem depois pinta por cima.
+
+**O pincel (`Pintura`)**
+
+- `ponto(x, y, z, cor, mat)` e `caixa(x, y, z, w, h, d, cor, mat)` acrescentam voxels;
+- `cobrir(cor, mat, filtro)` recolore só o corpo (a pele vira tecido: camiseta, legging);
+- `casca(cor, mat, filtro, espessura)` acrescenta uma camada de 1 voxel por fora, em x e z (moletom, jaqueta, capa);
+- `cabelo(x, y, z, cor)` pinta cabelo, respeitando o `cortaCabelo` do item de cabeça;
+- `p.parte`, `p.lado` (−1, 0 ou 1), `p.ehPerna`, `p.ehCoxa`, `p.ehCanela` e `p.ehBraco` dizem em que parte se está;
+- o material (`Mat`: Pele, Tecido, Couro, Metal, Cabelo, Liso) escolhe a textura fina. Cores escuras ganham menos
+  textura (`pesoDaTextura`), para não chuviscarem.
+
+**Criar uma peça (roupa ou acessório)**
+
+1. Acrescente uma `DefPeca` em `catalogo/roupas.ts` ou `catalogo/acessorios.ts`:
+
+   ```ts
+   {
+     id: 'camiseta', nome: 'Camiseta', categoria: 'Tronco', encaixe: 'tronco', epoca: 'moderno',
+     cores: [{ nome: 'Camiseta', padrao: 0xd8d4c8 }, { nome: 'Estampa', padrao: 0xb8333a }],
+     pintar(p, [r, est]) {
+       manga(p, r, 'curta');                 // roda nas partes dos braços
+       if (p.parte !== 'tronco') return;
+       corpete(p, r);
+       if (est !== r) naFrente(p, est, p.m.tronco.peito - 1, 4, 5);
+     },
+   },
+   ```
+
+   - `pintar` é chamada uma vez para cada parte do boneco: confira `p.parte` e pinte só onde a peça existe.
+   - `cores` são de 1 a 3, cada uma com nome e padrão; o jogador pode trocar todas.
+   - Os moldes de `molde.ts` resolvem a maior parte: `corpete`, `manga`, `punho`, `calca`, `saia`, `calcado`,
+     `casaco` (com `barraDoCasaco`), `decote`, `colarinho`, `botoes`, `cinto`, `naFrente`, `capuzNasCostas`,
+     `xadrez` e `pernaSobSaia`.
+2. Campos opcionais:
+   - `ocupa`: os encaixes que a peça ocupa além do seu (o vestido e a batina ocupam as pernas);
+   - `cortaCabelo: n`: o item de cabeça esconde o cabelo nas `n` fileiras de cima da cabeça (0 = só acima dela);
+   - `mola: true`: o item vai na parte `chapeu` e balança no passo (chapéus de aba);
+   - `sugerido: 'm' | 'f'`: aparece primeiro no seletor desse corpo. Nada é proibido a nenhum corpo.
+3. **Pulsos**: os itens de pulso existem em dois, um por encaixe (`pulsoE` e `pulsoD`), com ids `<id>_e` e `<id>_d`.
+   Faça-os com `nosDoisPulsos` (`acessorios.ts`). Atenção: o pulso esquerdo do personagem é o braço em +x (`bracoD`).
+4. Rode `npm test`. A varredura de `Montagem.test.ts` monta cada peça sobre os dois corpos e as três idades, e o
+   teste do catálogo confere ids únicos e cores válidas.
+
+**Cabelos e traços do rosto** seguem o mesmo jeito: uma `DefCabelo` em `cabelos.ts` (os ajudantes `capa`,
+`costas`, `lados`, `franja`, `tranca`, `bola` e as linhas `CURTO`/`PRESO`), ou uma `OpcaoRosto` na lista do traço
+em `rosto.ts` (`par` e `fila` espelham no rosto).
+
+**Visuais prontos** (`catalogo/visuais.ts`): cada um troca todas as peças, e em alguns o cabelo, por corpo. Use ids
+do catálogo; `visuais.test.ts` confere que existem e estão no encaixe certo.
+
+**Foto do README**: `node tools/capturar-criacao.mjs [visual] [aba]` sobe o Vite numa porta própria, abre o Edge
+com janela visível num perfil temporário (gráficos no Ultra; os seus saves não são tocados) e grava
+`docs/imagens/criacao.jpg` em 1920×1080.
+
+**Fase seguinte**: os NPCs (`voxel/Humano.ts`) e os santos ainda usam o modelo antigo, de voxel grosso. Passarão
+para este sistema depois.
+
 ## NPCs e retratos
 
 - **`entidades/Npc.ts`**: base de todo personagem com quem se conversa. A ficha (`DefNpc`) diz o id, o falante,
@@ -1179,7 +1282,7 @@ Toda a interface é HTML e SVG desenhados por código, sem imagens.
 
 - **`Vitral.ts`**: moldura de vitral, rubi e arabescos.
 - **`Menu.ts`**: tela inicial, 3 espaços de save, créditos.
-- **`Criacao.ts`**: criação do personagem.
+- **`criacao/`**: criação do personagem (ver [Personagem](#personagem)).
 - **`Hud.ts`**: corações inteiros e meios (o da Eucaristia em dourado), barras, mira, barra do chefão e a
   caixa de diálogo (retrato, texto que corre, escolhas numeradas).
 - **`Minimapa.ts`**: minimapa redondo que gira com a câmera. O parâmetro `conselho` (`alvo`, `raio`) desenha a

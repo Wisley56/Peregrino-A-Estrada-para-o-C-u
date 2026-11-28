@@ -6,6 +6,7 @@ import {
 } from '../../personagem/Identidade';
 import { PARTES_MARCAVEIS, marcaEm } from '../../personagem/Marcas';
 import { ENCAIXES_ACESSORIO, sortear, type ParteDoSorteio } from '../../personagem/Sorteio';
+import { VISUAIS, aplicarVisual } from '../../personagem/catalogo/visuais';
 import type { AreaSardas, Compleicao, Encaixe, Epoca, Genero, Idade, Identidade, Parte, TipoMarca } from '../../personagem/tipos';
 import { moverFoco } from '../NavegacaoControle';
 import { rubiSVG } from '../Vitral';
@@ -373,6 +374,9 @@ export class Criador {
 
   private abaCorpo() {
     return [
+      this.linha('visuais-titulo', 'Visuais prontos'),
+      this.fichas('visual', VISUAIS, '', (v) => this.mudar('visual', (id) => aplicarVisual(id, VISUAIS.find((x) => x.id === v)!))),
+      this.nota('Um ponto de partida: troca a roupa e os acessórios; o corpo, o rosto e as marcas ficam.'),
       this.escolha('genero', 'Corpo', [{ id: 'm', nome: 'Masculino' }, { id: 'f', nome: 'Feminino' }], this.id.genero, (g) => this.trocarGenero(g as Genero)),
       this.escolha('altura', 'Altura', ALTURAS.map((a) => ({ id: String(a), nome: NOMES_ALTURA[a + 2] })), String(this.id.corpo.altura), (a) =>
         this.mudar('altura', (id) => (id.corpo.altura = Number(a))),

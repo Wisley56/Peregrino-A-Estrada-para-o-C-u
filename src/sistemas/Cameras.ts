@@ -110,21 +110,21 @@ export class SistemaCameras extends Parte {
       case 'corpo':
         return { y: 1.05, dist: 3.4, rumo: null };
       case 'rosto':
-        return { y: rosto, dist: 1.35, rumo: fr };
+        return { y: rosto + 0.02, dist: 1.75, rumo: fr };
       case 'busto':
-        return { y: ombro + 0.12, dist: 2.1, rumo: fr };
+        return { y: ombro + 0.2, dist: 2.6, rumo: fr }; // com folga para o chapéu e o coque
       case 'tronco':
-        return { y: quadril + m.tronco.h * F * 0.55, dist: 2.2, rumo: fr };
+        return { y: quadril + m.tronco.h * F * 0.6, dist: 2.9, rumo: fr };
       case 'pernas':
-        return { y: quadril * 0.55, dist: 2.1, rumo: fr };
+        return { y: quadril * 0.6, dist: 2.6, rumo: fr };
       case 'pes':
-        return { y: 0.14, dist: 1.25, rumo: fr };
+        return { y: 0.16, dist: 1.5, rumo: fr };
       case 'pulsoE':
-        return { y: pulso, dist: 1.1, rumo: Math.PI / 2 + 0.45 };
+        return { y: pulso, dist: 1.3, rumo: Math.PI / 2 + 0.45 };
       case 'pulsoD':
-        return { y: pulso, dist: 1.1, rumo: -Math.PI / 2 - 0.45 };
+        return { y: pulso, dist: 1.3, rumo: -Math.PI / 2 - 0.45 };
       case 'costas':
-        return { y: quadril + m.tronco.h * F * 0.6, dist: 2.5, rumo: 0.3 };
+        return { y: quadril + m.tronco.h * F * 0.6, dist: 3.0, rumo: 0.3 };
     }
   }
 
