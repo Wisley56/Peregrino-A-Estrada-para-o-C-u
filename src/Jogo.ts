@@ -4,6 +4,7 @@ import { Entrada, travarPonteiro } from './core/Entrada';
 import { visualDe } from './core/Aparencia';
 import { iniciarRetratos } from './dialogo/Retratos';
 import { Criador } from './ui/criacao/Criador';
+import { voxelAcertado } from './personagem/Montagem';
 import { rotularTeclas, trocarRotulosDaTela } from './ui/Rotulos';
 import type { OpcoesDev } from './dev/tipos';
 import { Contexto } from './jogo/Contexto';
@@ -227,6 +228,15 @@ export class Jogo {
       enquadrar: (e) => this.ctx.cameras.enquadrarCriacao(e),
       zoom: (f) => this.ctx.cameras.zoomCriacao(f),
       andar: (sim) => (this.ctx.peregrino.previaAndando = sim),
+      apontar: (cx, cy) => {
+        const per = this.ctx.peregrino;
+        const tela = this.ctx.renderer.domElement.getBoundingClientRect();
+        const ndc = new THREE.Vector2(((cx - tela.left) / tela.width) * 2 - 1, -((cy - tela.top) / tela.height) * 2 + 1);
+        const raio = new THREE.Raycaster();
+        raio.setFromCamera(ndc, this.ctx.camera.cam);
+        const hit = raio.intersectObjects(Object.values(per.montado.malhas), false)[0];
+        return hit ? voxelAcertado(per.montado, hit) : null;
+      },
       confirmar: (id) => {
         this.ctx.estado.identidade = id;
         this.ctx.estado.salvar();

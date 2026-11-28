@@ -57,7 +57,7 @@ export function pecasVestidas(v: Visual): { def: DefPeca; cores: number[]; encai
   return lista;
 }
 
-/** Pinta uma parte do boneco: o corpo, as marcas, o rosto, as roupas de baixo para cima, o cabelo e o chapéu. */
+/** Pinta uma parte do boneco: o corpo, o rosto, as marcas, as roupas de baixo para cima, o cabelo e o chapéu. */
 export function pintarParte(parte: Parte, v: Visual, m: Medidas): Grade {
   const id = v.id;
   const g = corpoDa(parte, m, v.corPele);
@@ -66,17 +66,34 @@ export function pintarParte(parte: Parte, v: Visual, m: Medidas): Grade {
   const corte = naCabeca?.def.cortaCabelo === undefined ? Infinity : m.cabeca.h - naCabeca.def.cortaCabelo;
   const p = new Pintura(parte, m, v, g, corte);
 
-  marcar(p);
   if (parte === 'cabeca') {
     for (const t of ['formato', 'olhos', 'sobrancelhas', 'nariz', 'boca', 'orelhas'] as const) traco(t, id.rosto[t]).pintar(p);
     envelhecer(p);
     traco('barba', id.rosto.barba).pintar(p);
     traco('bigode', id.rosto.bigode).pintar(p);
   }
+  marcar(p);
   for (const pc of pecas) if (pc.encaixe !== 'cabeca') pc.def.pintar(p, pc.cores);
   if (parte === 'cabeca') (defCabelo(id.cabelo.id) ?? defCabelo('social'))!.pintar(p);
   if (naCabeca) naCabeca.def.pintar(p, naCabeca.cores);
   return g;
+}
+
+/** O voxel que um raio acertou numa malha do boneco (para o pincel de marcas), ou null. */
+export function voxelAcertado(r: Montado, hit: THREE.Intersection): { parte: Parte; x: number; y: number; z: number; pele: boolean } | null {
+  const malha = hit.object as THREE.Mesh;
+  const parte = malha.userData.parte as Parte | undefined;
+  if (!parte || !hit.face) return null;
+  const l = malha.worldToLocal(hit.point.clone());
+  const n = hit.face.normal;
+  const pv = pivoDa(parte, r.m);
+  const x = Math.floor(l.x / F + pv[0] - n.x * 0.5);
+  const y = Math.floor(l.y / F + pv[1] - n.y * 0.5);
+  const z = Math.floor(l.z / F + pv[2] - n.z * 0.5);
+  const g = r.grades[parte];
+  if (!g.tem(x, y, z)) return null;
+  // pele à mostra: não os olhos, a boca, a barba ou a roupa
+  return { parte, x, y, z, pele: g.ehCorpo(x, y, z) && g.matEm(x, y, z) === Mat.Pele };
 }
 
 /** O cajado com a cabaça: igual para todos (faz parte do jogo, não da roupa). */

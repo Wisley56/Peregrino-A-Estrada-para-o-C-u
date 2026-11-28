@@ -98,4 +98,37 @@ describe('Montagem', { timeout: 60_000 }, () => {
     // no tronco ela fica debaixo da túnica
     expect(pintarParte('tronco', v, m).corEm(4, 10, 9)).toBe(id.pecas.tronco!.cores[0]);
   });
+  it('as sardas caem só na pele da área escolhida, e mais com mais intensidade', () => {
+    const id = copiar(identidadePadrao());
+    id.pecas = { tronco: { id: 'tunica_simples', cores: [0x777777, 0x888888] } };
+    const m = medidas(id);
+    /** Quantos voxels mudam com as sardas, comparando com o mesmo boneco sem elas. */
+    const contar = (sardas: number, area: Identidade['marcas']['areaSardas'], parte: 'cabeca' | 'bracoE') => {
+      const i = copiar(id);
+      i.marcas.sardas = sardas;
+      i.marcas.areaSardas = area;
+      const sem = pintarParte(parte, visualDe(id), m);
+      let n = 0;
+      pintarParte(parte, visualDe(i), m).cada((x, y, z, c) => void (c !== sem.corEm(x, y, z) && n++));
+      return n;
+    };
+    expect(contar(0, 'rosto', 'cabeca')).toBe(0);
+    expect(contar(1, 'rosto', 'cabeca')).toBeGreaterThan(0);
+    expect(contar(3, 'rosto', 'cabeca')).toBeGreaterThan(contar(1, 'rosto', 'cabeca'));
+    // os braços só ganham sardas na área "rosto e braços"
+    expect(contar(3, 'rosto', 'bracoE')).toBe(0);
+    expect(contar(3, 'rostoBracos', 'bracoE')).toBeGreaterThan(0);
+    // e nunca nos olhos
+    const i = copiar(id);
+    i.marcas.sardas = 3;
+    i.marcas.areaSardas = 'rosto';
+    const olho = i.rosto.corOlhos;
+    expect(pintarParte('cabeca', visualDe(i), m).corEm(3, 6, 11)).toBe(olho);
+  });
+
+  it('a pinta posta sobre o olho não aparece', () => {
+    const id = copiar(identidadePadrao());
+    id.marcas.pontos = [{ tipo: 'pinta', parte: 'cabeca', x: 3, y: 6, z: 11 }];
+    expect(pintarParte('cabeca', visualDe(id), medidas(id)).corEm(3, 6, 11)).toBe(id.rosto.corOlhos);
+  });
 });

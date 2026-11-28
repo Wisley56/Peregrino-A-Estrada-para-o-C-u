@@ -2,10 +2,11 @@ import type * as THREE from 'three';
 import { CABELOS, TRACOS, pecasDo, peca as defPeca, type DefPeca, type Traco } from '../../personagem/catalogo';
 import { CORES_CABELO, CORES_LABIOS, CORES_OLHOS, CORES_TECIDO, PELES, type CorNomeada } from '../../personagem/catalogo/cores';
 import {
-  ALTURAS, COMPLEICOES, NOMES_IDADE, NOMES_SUGERIDOS, TAMANHO_NOME, copiar, identidadePadrao, normalizar, visualDe, type Visual,
+  ALTURAS, COMPLEICOES, MAX_MARCAS, NOMES_IDADE, NOMES_SUGERIDOS, TAMANHO_NOME, copiar, identidadePadrao, normalizar, visualDe, type Visual,
 } from '../../personagem/Identidade';
+import { PARTES_MARCAVEIS, marcaEm } from '../../personagem/Marcas';
 import { ENCAIXES_ACESSORIO, sortear, type ParteDoSorteio } from '../../personagem/Sorteio';
-import type { Compleicao, Encaixe, Epoca, Genero, Idade, Identidade } from '../../personagem/tipos';
+import type { AreaSardas, Compleicao, Encaixe, Epoca, Genero, Idade, Identidade, Parte, TipoMarca } from '../../personagem/tipos';
 import { moverFoco } from '../NavegacaoControle';
 import { rubiSVG } from '../Vitral';
 import { Miniaturas, type Foco } from './Miniaturas';
@@ -21,14 +22,17 @@ export interface PalcoCriacao {
   enquadrar(e: Enquadre): void;
   zoom(fator: number): void;
   andar(sim: boolean): void;
+  /** O voxel do boneco sob o ponto da tela (para o pincel de marcas), e se ali é pele à mostra. */
+  apontar(cx: number, cy: number): { parte: Parte; x: number; y: number; z: number; pele: boolean } | null;
   confirmar(id: Identidade): void;
   voltar(): void;
 }
 
-type Aba = 'corpo' | 'rosto' | 'cabelo' | 'roupas' | 'acessorios';
+type Aba = 'corpo' | 'rosto' | 'marcas' | 'cabelo' | 'roupas' | 'acessorios';
 const ABAS: { id: Aba; nome: string; sorteio: ParteDoSorteio[] }[] = [
   { id: 'corpo', nome: 'Corpo', sorteio: ['corpo'] },
   { id: 'rosto', nome: 'Rosto', sorteio: ['rosto'] },
+  { id: 'marcas', nome: 'Marcas', sorteio: ['marcas'] },
   { id: 'cabelo', nome: 'Cabelo', sorteio: ['cabelo'] },
   { id: 'roupas', nome: 'Roupas', sorteio: ['roupas'] },
   { id: 'acessorios', nome: 'Acessórios', sorteio: ['acessorios'] },
@@ -59,6 +63,25 @@ const NOMES_COMPLEICAO: Record<Compleicao, string> = { magro: 'Magra', medio: 'M
 /** Encaixes cuja cor principal passa para a peça nova ao trocar (escolhe o azul, percorre os cortes em azul). */
 const MANTEM_COR = new Set<Encaixe>(['tronco', 'porCima', 'pernas']);
 const MAX_HISTORICO = 80;
+const NOMES_SARDAS = ['Nenhuma', 'Poucas', 'Algumas', 'Muitas'];
+const AREAS_SARDAS: { id: AreaSardas; nome: string }[] = [
+  { id: 'nariz', nome: 'Nariz e bochechas' },
+  { id: 'rosto', nome: 'Rosto inteiro' },
+  { id: 'rostoBracos', nome: 'Rosto e braços' },
+];
+type Pincel = TipoMarca | 'borracha';
+const PINCEIS: { id: Pincel; nome: string }[] = [
+  { id: 'pinta', nome: 'Pinta' },
+  { id: 'sinal', nome: 'Sinal' },
+  { id: 'cicatriz', nome: 'Cicatriz' },
+  { id: 'borracha', nome: 'Borracha' },
+];
+const MIRAS: { id: Enquadre; nome: string }[] = [
+  { id: 'rosto', nome: 'Rosto' },
+  { id: 'busto', nome: 'Pescoço e colo' },
+  { id: 'pulsoE', nome: 'Braço esq.' },
+  { id: 'pulsoD', nome: 'Braço dir.' },
+];
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -72,7 +95,7 @@ interface ItemGrade {
 }
 
 /**
- * A criação do peregrino: um painel de vitral com abas (Corpo, Rosto, Cabelo, Roupas, Acessórios) sobre a cena 3D.
+ * A criação do peregrino: um painel de vitral com abas (Corpo, Rosto, Marcas, Cabelo, Roupas, Acessórios) sobre a cena 3D.
  * Toda a tela sai do catálogo (`src/personagem/catalogo`): um item novo aparece nela sem mexer aqui.
  * Teclado e controle andam pelo foco como nas outras telas; Q/E (LB/RB) trocam de aba; Ctrl+Z desfaz.
  */
@@ -97,6 +120,19 @@ export class Criador {
   private miniaturas: Miniaturas;
   /** Enquanto se arrasta um controle deslizante, a tela não se redesenha (o controle sumiria debaixo do dedo). */
   private adiarDesenho = false;
+  private pincel: Pincel = 'pinta';
+  private mira: Enquadre = 'rosto';
+  /** Onde o botão do mouse desceu na cena (um clique sem arrastar é uma pincelada). */
+  private toque: { x: number; y: number } | null = null;
+  private apertar = (e: PointerEvent) => {
+    const naCena = this.aba === 'marcas' && e.button === 0 && !this.raiz.contains(e.target as Node);
+    this.toque = naCena ? { x: e.clientX, y: e.clientY } : null;
+  };
+  private soltar = (e: PointerEvent) => {
+    const t = this.toque;
+    this.toque = null;
+    if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 6) this.pincelar(e.clientX, e.clientY);
+  };
   private teclado = (e: KeyboardEvent) => this.tecla(e);
   private roda = (e: WheelEvent) => this.rodar(e);
 
@@ -156,6 +192,8 @@ export class Criador {
     this.raiz.querySelector('.voltar')!.addEventListener('click', () => this.voltar());
     window.addEventListener('keydown', this.teclado);
     window.addEventListener('wheel', this.roda, { passive: true });
+    window.addEventListener('pointerdown', this.apertar);
+    window.addEventListener('pointerup', this.soltar);
 
     this.atualizarTitulo();
     this.irPara('corpo');
@@ -241,7 +279,7 @@ export class Criador {
     const de = identidadePadrao(this.id.genero), para = identidadePadrao(g);
     const nomeEraSugestao = NOMES_SUGERIDOS[this.id.genero].includes(this.id.nome);
     this.mudar('genero', (id) => {
-      for (const t of ['olhos', 'boca', 'barba'] as const) if (id.rosto[t] === de.rosto[t]) id.rosto[t] = para.rosto[t];
+      for (const t of ['olhos', 'sobrancelhas', 'boca', 'barba'] as const) if (id.rosto[t] === de.rosto[t]) id.rosto[t] = para.rosto[t];
       if (id.cabelo.id === de.cabelo.id) id.cabelo.id = para.cabelo.id;
       if (id.pecas.pernas?.id === de.pecas.pernas?.id) id.pecas.pernas = para.pecas.pernas;
       id.genero = g;
@@ -277,6 +315,7 @@ export class Criador {
     this.corAberta = null;
     this.miniaturas.limparFila();
     this.raiz.querySelectorAll<HTMLButtonElement>('[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba));
+    if (this.palco.renderer) this.palco.renderer.domElement.style.cursor = aba === 'marcas' ? 'crosshair' : '';
     this.desenhar();
     this.conteudo.scrollTop = 0;
     this.atualizarFerramentas();
@@ -288,6 +327,8 @@ export class Criador {
         return 'corpo';
       case 'rosto':
         return 'rosto';
+      case 'marcas':
+        return this.mira;
       case 'cabelo':
         return 'busto';
       case 'roupas':
@@ -310,6 +351,9 @@ export class Criador {
         break;
       case 'rosto':
         linhas.push(...this.abaRosto());
+        break;
+      case 'marcas':
+        linhas.push(...this.abaMarcas());
         break;
       case 'cabelo':
         linhas.push(...this.abaCabelo());
@@ -362,6 +406,45 @@ export class Criador {
       if (t === 'boca') l.push(this.cores('labios', 'Cor dos lábios', CORES_LABIOS, r.corLabios, (c) => this.mudar('cor-labios', (id) => (id.rosto.corLabios = c)), 'Natural'));
     }
     return l;
+  }
+
+  private abaMarcas() {
+    const m = this.id.marcas;
+    const l: HTMLElement[] = [];
+    const sardas = NOMES_SARDAS.map((nome, i) => ({ id: String(i), nome }));
+    l.push(this.escolha('sardas', 'Sardas', sardas, String(m.sardas), (v) => this.mudar('sardas', (id) => (id.marcas.sardas = Number(v)))));
+    if (m.sardas)
+      l.push(this.escolha('area-sardas', 'Onde', AREAS_SARDAS, m.areaSardas, (v) => this.mudar('area-sardas', (id) => (id.marcas.areaSardas = v as AreaSardas))));
+    l.push(this.linha('pincel-titulo', 'Pintas, sinais e cicatrizes'));
+    l.push(this.fichas('pincel', PINCEIS, this.pincel, (v) => {
+      this.pincel = v as Pincel;
+      this.desenhar();
+    }));
+    l.push(this.fichas('mira', MIRAS, this.mira, (v) => {
+      this.mira = v as Enquadre;
+      this.desenhar();
+    }));
+    const cheio = m.pontos.length >= MAX_MARCAS;
+    l.push(this.nota(
+      cheio
+        ? `Chegou ao limite de ${MAX_MARCAS} marcas: tire alguma para pôr outra.`
+        : `Clique na pele do modelo para pôr a marca; clique nela de novo para tirar. ${m.pontos.length} de ${MAX_MARCAS}.`,
+    ));
+    if (m.pontos.length)
+      l.push(this.linha('limpar-marcas', '', this.botao('limpar-marcas', 'Tirar todas as marcas', () => this.mudar('limpar-marcas', (id) => (id.marcas.pontos = [])))));
+    return l;
+  }
+
+  /** Põe ou tira uma marca no voxel sob o ponto da tela. */
+  private pincelar(cx: number, cy: number) {
+    const a = this.palco.apontar(cx, cy);
+    if (!a || !PARTES_MARCAVEIS.includes(a.parte)) return;
+    const chave = `marca:${a.parte}:${a.x},${a.y},${a.z}`;
+    const i = marcaEm(this.id.marcas.pontos, a);
+    if (i >= 0) return this.mudar(chave, (id) => void id.marcas.pontos.splice(i, 1));
+    if (this.pincel === 'borracha' || !a.pele || this.id.marcas.pontos.length >= MAX_MARCAS) return;
+    const tipo = this.pincel;
+    this.mudar(chave, (id) => void id.marcas.pontos.push({ tipo, parte: a.parte, x: a.x, y: a.y, z: a.z }));
   }
 
   private abaCabelo() {
@@ -606,6 +689,9 @@ export class Criador {
   private fechar() {
     window.removeEventListener('keydown', this.teclado);
     window.removeEventListener('wheel', this.roda);
+    window.removeEventListener('pointerdown', this.apertar);
+    window.removeEventListener('pointerup', this.soltar);
+    if (this.palco.renderer) this.palco.renderer.domElement.style.cursor = '';
     this.miniaturas.descartar();
     this.raiz.remove();
     this.palco.andar(false);
