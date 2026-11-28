@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { construirLadrilho, geometriaDe, N, type MalhaCrua } from './Ladrilho';
 import type { CarimboCru } from './Assado';
 import { Obra } from './Obra';
+import { QUALIDADE } from '../../config/qualidade';
 import type { TerrenoMundo } from './TerrenoMundo';
 
 /**
@@ -15,6 +16,10 @@ export const NIVEIS = [
   { celula: 16, raio: 1700 },
 ];
 const TOPO = NIVEIS.length - 1;
+/** O raio de um nível com a distância de visão da tela de Gráficos. */
+const raio = (nivel: number) => NIVEIS[nivel].raio * QUALIDADE.alcance;
+/** Até onde o chão do ermo chega com a distância de visão atual (a névoa não pode passar daqui). */
+export const alcanceDoChao = () => raio(TOPO);
 /** Quanto além do raio um ladrilho já feito é mantido (para não refazer ao ir e voltar). */
 const FOLGA = 1.25;
 /** Tempo por quadro para pôr em cena os ladrilhos que a obra entregou (ms). */
@@ -61,6 +66,11 @@ export class Chunks {
 
   constructor(private readonly terreno: TerrenoMundo, assados: CarimboCru[]) {
     this.obra = new Obra(terreno, assados);
+  }
+
+  /** A distância de visão mudou: a próxima atualização refaz a lista (o que ficou longe some, o que falta é pedido). */
+  reconfigurar() {
+    this.ultimo.set(Infinity, Infinity);
   }
 
   get total() {
@@ -128,7 +138,7 @@ export class Chunks {
       const d = this.dist(nivel, ix, iz, x, z);
       const k = chave(nivel, ix, iz);
       let l = this.ladrilhos.get(k);
-      if (!forcado && d > NIVEIS[nivel].raio * (l ? FOLGA : 1)) return;
+      if (!forcado && d > raio(nivel) * (l ? FOLGA : 1)) return;
       if (!l) {
         l = { nivel, ix, iz, malha: null, feito: false, pedido: false, dist: d, partido: false };
         this.ladrilhos.set(k, l);
@@ -136,13 +146,13 @@ export class Chunks {
       l.dist = d;
       vivos.add(k);
       if (nivel === 0) return;
-      const raioFino = NIVEIS[nivel - 1].raio;
+      const raioFino = raio(nivel - 1);
       l.partido = d < raioFino;
       // os filhos nascem quando o pai entra no raio deles e duram até ele sair da folga
       const temFilhos = this.ladrilhos.has(chave(nivel - 1, ix * 4, iz * 4));
       if (l.partido || (temFilhos && d < raioFino * FOLGA)) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) visitar(nivel - 1, ix * 4 + a, iz * 4 + b, true);
     };
-    const lado = NIVEIS[TOPO].celula * N, alcance = NIVEIS[TOPO].raio * FOLGA;
+    const lado = NIVEIS[TOPO].celula * N, alcance = raio(TOPO) * FOLGA;
     for (let ix = Math.floor((x - alcance) / lado); ix <= Math.floor((x + alcance) / lado); ix++)
       for (let iz = Math.floor((z - alcance) / lado); iz <= Math.floor((z + alcance) / lado); iz++) visitar(TOPO, ix, iz, false);
     for (const [k, l] of this.ladrilhos)

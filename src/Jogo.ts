@@ -9,6 +9,7 @@ import type { OpcoesDev } from './dev/tipos';
 import { Contexto } from './jogo/Contexto';
 import { carregarMundoLeve } from './mundo/aberto/MundoLeve';
 import urlMundoLeve from './mundo/aberto/mundo-leve.bin?url';
+import { aplicarQualidade } from './config/qualidade';
 
 /**
  * O orquestrador: cria o renderizador e o `Contexto` (os serviços, as áreas, os sistemas e a história de cada região),
@@ -113,9 +114,15 @@ export class Jogo {
     return this.ctx.viagem.motivoParaNaoViajar();
   }
 
-  /** Aplica a tela de Gráficos: resolução, sombras e a cadeia de pós-processamento. */
+  /** Aplica a tela de Gráficos: resolução, sombras, a cadeia de pós-processamento e o alcance do mundo aberto. */
   aplicarGraficos() {
     const g = this.ctx.prefs.graficos;
+    if (aplicarQualidade(g)) {
+      // o ermo refaz o chão e a vegetação com o novo alcance, e a névoa acompanha
+      this.ctx.ermoDoMundo?.chunks.reconfigurar();
+      this.ctx.ermoDoMundo?.recheio.reconfigurar();
+      if (this.ctx.area) this.ctx.ambiente.aplicarAmbiente();
+    }
     this.ctx.renderer.setPixelRatio(g.resolucao);
     this.ctx.renderer.setSize(innerWidth, innerHeight);
     const ligadas = g.sombras !== 'desligadas';
