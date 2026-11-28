@@ -16,6 +16,7 @@ import { Cripta } from '../mundo/Cripta';
 import { Area } from '../mundo/Area';
 import { Ermo } from '../mundo/aberto/MundoAberto';
 import { TerrenoMundo } from '../mundo/aberto/TerrenoMundo';
+import type { MundoLeve } from '../mundo/aberto/MundoLeve';
 import { Deserto } from '../mundo/Deserto';
 import { PocoMeioDia } from '../mundo/PocoMeioDia';
 import { Cidade } from '../mundo/Cidade';
@@ -133,6 +134,8 @@ export class Contexto {
     sussurro: (t) => this.historias.deserto.aoSussurro(t),
     miragemDesfeita: (porCiencia) => this.historias.deserto.aoDesfazerMiragem(porCiencia),
   });
+  /** O que se sabe das regiões sem construí-las (o chão assado e os marcos): chega no começo de `Jogo.carregar`. */
+  mundoLeve!: MundoLeve;
   /** O chão do mundo inteiro (as regiões e a terra entre elas). */
   terrenoDoMundo: TerrenoMundo | null = null;
   get terrenoMundo() {
@@ -143,7 +146,7 @@ export class Contexto {
   /** A terra de ligação e o mar aberto, e a física de todo o mundo aberto. */
   get ermo() {
     if (!this.ermoDoMundo) {
-      this.ermoDoMundo = new Ermo(this.terrenoMundo, new Map(this.regioes.regioesAbertas().map((a) => [a.id, a])));
+      this.ermoDoMundo = new Ermo(this.terrenoMundo, new Map(this.regioes.regioesAbertas().map((a) => [a.id, a])), this.mundoLeve.carimbos);
       this.cena.add(this.ermoDoMundo.grupo);
     }
     return this.ermoDoMundo;

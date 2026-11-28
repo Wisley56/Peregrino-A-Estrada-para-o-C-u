@@ -1,4 +1,4 @@
-import { assar, transferiveis } from './Assado';
+import { transferiveis, type CarimboCru } from './Assado';
 import { construirLadrilho, pintarQuadrado, type MalhaCrua } from './Ladrilho';
 import type { PedidoObra, RespostaObra } from './obra.worker';
 import type { TerrenoMundo } from './TerrenoMundo';
@@ -16,9 +16,9 @@ export class Obra {
   private readonly esperando = new Map<number, (r: RespostaObra) => void>();
   private proximo = 1;
 
-  constructor(private readonly terreno: TerrenoMundo) {
+  /** `carimbos`: as regiões assadas do mundo leve (as mesmas do `terreno`, prontas para ir aos operários). */
+  constructor(private readonly terreno: TerrenoMundo, carimbos: CarimboCru[]) {
     try {
-      const carimbos = terreno.carimbos.map(assar);
       for (let i = 0; i < OPERARIOS; i++) {
         const w = new Worker(new URL('./obra.worker.ts', import.meta.url), { type: 'module' });
         const o = { w, ocupados: 0 };

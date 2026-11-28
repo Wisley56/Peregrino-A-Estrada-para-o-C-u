@@ -3,6 +3,7 @@ import type { FonteMapa } from '../../ui/Minimapa';
 import type { Area, IdArea } from '../Area';
 import { Oceano } from '../Oceano';
 import type { Sombra } from '../../entidades/Sombra';
+import type { CarimboCru } from './Assado';
 import { Chunks } from './Chunks';
 import { NIVEL_MAR } from './Geografia';
 import { Recheio } from './Recheio';
@@ -32,8 +33,8 @@ export class Ermo implements Area {
   private readonly marLonge: THREE.Mesh;
   private readonly centroMapa = new THREE.Vector2();
 
-  constructor(readonly terreno: TerrenoMundo, private readonly regioes: Map<IdArea, Area>) {
-    this.chunks = new Chunks(terreno);
+  constructor(readonly terreno: TerrenoMundo, private readonly regioes: Map<IdArea, Area>, assados: CarimboCru[]) {
+    this.chunks = new Chunks(terreno, assados);
     this.recheio = new Recheio(terreno);
     const anel = new THREE.RingGeometry(RAIO_ONDAS, 9000, 48, 1);
     anel.rotateX(-Math.PI / 2);

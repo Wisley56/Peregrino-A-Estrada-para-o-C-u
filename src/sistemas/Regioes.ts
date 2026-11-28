@@ -3,8 +3,8 @@ import { REGIOES, cumpre } from '../historia/Regioes';
 import { type Idade, identidadePadrao, visualDe } from '../core/Aparencia';
 import { Npc } from '../entidades/Npc';
 import { Area, IdArea } from '../mundo/Area';
-import { ORIGENS } from '../mundo/aberto/Geografia';
-import { Carimbo, TerrenoMundo } from '../mundo/aberto/TerrenoMundo';
+import { carimbosDasRegioes } from '../mundo/aberto/MundoLeve';
+import { TerrenoMundo } from '../mundo/aberto/TerrenoMundo';
 import { type Sistema, Parte } from './Sistema';
 
 /**
@@ -211,28 +211,9 @@ export class SistemaRegioes extends Parte implements Sistema {
     this.ctx.estado.salvar();
   }
 
-  /**
-   * O chão do mundo inteiro: as regiões ao ar livre carimbadas no terreno procedural. A Cidade Alta fica a leste da
-   * beira da escarpa e a Baixa a oeste dela (as duas dividem o mesmo pedaço do mapa).
-   */
+  /** O chão do mundo inteiro: as regiões ao ar livre carimbadas no terreno procedural. */
   criarTerrenoMundo() {
-    const carimbo = (a: Area, faixa: number, corte: { xMin?: number; xMax?: number } = {}): Carimbo => {
-      const f = a.fonteMapa();
-      return {
-        id: a.id, faixa,
-        x0: Math.max(f.x0, corte.xMin ?? -Infinity), z0: f.z0, x1: Math.min(f.x0 + f.largura, corte.xMax ?? Infinity), z1: f.z0 + f.profundidade,
-        altura: (x, z) => a.altura(x, z),
-        cor: (x, z) => f.cor(x, z),
-      };
-    };
-    const beira = ORIGENS.bahiaalta.x - 44;
-    return new TerrenoMundo([
-      carimbo(this.ctx.mundo, 90), carimbo(this.ctx.deserto, 90), carimbo(this.ctx.cidade, 90),
-      // a Alta vem antes: onde as duas se sobrepõem (da beira para o leste) ela manda; ao norte e ao sul dela, a
-      // escarpa continua sendo da Baixa
-      carimbo(this.ctx.bahiaAlta, 80, { xMin: beira }), carimbo(this.ctx.bahiaBaixa, 80),
-      carimbo(this.ctx.creta, 120), carimbo(this.ctx.naufragio, 100), carimbo(this.ctx.malta, 120),
-    ]);
+    return new TerrenoMundo(carimbosDasRegioes((id) => this.areaPorId(id)));
   }
 
   /** Escurece, troca de área, guarda o lugar de chegada como checkpoint e clareia. */

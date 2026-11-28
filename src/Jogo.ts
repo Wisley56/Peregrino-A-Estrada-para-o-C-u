@@ -7,6 +7,8 @@ import { Criacao } from './ui/Criacao';
 import { rotularTeclas, trocarRotulosDaTela } from './ui/Rotulos';
 import type { OpcoesDev } from './dev/tipos';
 import { Contexto } from './jogo/Contexto';
+import { carregarMundoLeve } from './mundo/aberto/MundoLeve';
+import urlMundoLeve from './mundo/aberto/mundo-leve.bin?url';
 
 /**
  * O orquestrador: cria o renderizador e o `Contexto` (os serviços, as áreas, os sistemas e a história de cada região),
@@ -135,6 +137,7 @@ export class Jogo {
   /** Carrega o mundo "limpo" (fundo da tela inicial). O progresso entra depois, em `iniciarSlot`. */
   async carregar() {
     const ctx = this.ctx;
+    ctx.mundoLeve = await carregarMundoLeve(urlMundoLeve);
     await Promise.all(ctx.modulos.map((m) => m.carregar?.()));
     await ctx.fauna.povoarFauna();
     ctx.estado.checkpoint = ctx.mundo.inicio.toArray() as [number, number, number];

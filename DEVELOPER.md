@@ -32,6 +32,7 @@ npm run fauna      # baixa do Veloren os .vox dos bichos e regenera src/fauna/es
 npm run lint       # ESLint (typescript-eslint recomendado)
 npm test           # testes unitários (Vitest); npm run test:watch fica observando
 npm run test:fumaca # teste de fumaça (Playwright): abre cada região com ?teste= e confere que o jogo anda
+npm run assar      # refaz src/mundo/aberto/mundo-leve.bin (o chão das regiões), ao mudar o chão de uma região
 ```
 
 O `dist/` é um site estático e pode ser publicado em qualquer hospedagem de arquivos.
@@ -52,7 +53,8 @@ O protótipo 2D anterior (Phaser) continua em `../jogo`, como referência de sis
 - **Fumaça (Playwright, `testes/fumaca/`):** sobe o Vite na porta 5190 (o `?teste=` só existe no modo dev),
   abre cada área, aplica uma a uma as etapas de progresso do modo dev (do começo a Malta), confere que todo ponto
   de viagem tem lugar de chegada, e falha se o tempo do jogo parar, se o WebGL cair ou se houver erro no console. Localmente usa o
-  Edge instalado; na CI, o Chromium. Não é teste de jogabilidade: serve para pegar quebras grosseiras.
+  Edge instalado; na CI, o Chromium. Não é teste de jogabilidade: serve para pegar quebras grosseiras. Também
+  confere que o mundo leve (`mundo-leve.bin`) está em dia com as regiões: se falhar, rode `npm run assar`.
 - **CI (`.github/workflows/ci.yml`):** a cada push e PR roda typecheck, lint, testes, build e a fumaça.
 
 ### Tempo do jogo
@@ -747,7 +749,13 @@ antes da hora fica com a história adormecida. Pelo mapa (M) viaja-se aos lugare
   quando o peregrino se afasta 30 m do centro; o antigo fica na tela até o novo chegar). O thread do jogo só põe em
   cena o que chegou (`ORCAMENTO` ms por quadro). As áreas não vão para o worker: cada região vai **assada**
   (`Assado.ts`), com a volta de 1 m da borda exata e o miolo numa grade de 4 m. Se uma região mudar o chão perto da
-  borda depois de assada, os ladrilhos de ligação não veem a mudança. Sem suporte a workers, tudo é feito no thread
+  borda durante o jogo, os ladrilhos de ligação não veem a mudança.
+- **Mundo leve** (`src/mundo/aberto/MundoLeve.ts` e `mundo-leve.bin`): o que se sabe das regiões ao ar livre sem
+  construí-las. É o chão assado de cada uma (o que vai para a obra) e os marcos (`<área>.<marco>`: os lugares dos
+  pontos de viagem, as chegadas e o início do Vale). O arquivo (~240 KB, ~50 KB comprimido) é feito por
+  `npm run assar`, que constrói as regiões no navegador (`src/dev/Assar.ts`, pelo teste
+  `testes/fumaca/mundo-leve.spec.ts`) e grava o resultado; o teste de fumaça falha se ele ficar desatualizado. O jogo
+  o baixa no começo de `Jogo.carregar`. Sem suporte a workers, tudo é feito no thread
   principal. O build precisa de `worker: { format: 'es' }` no `vite.config.ts`.
 - **Ermo** (`src/mundo/aberto/MundoAberto.ts`): a área `ermo` ("O Caminho") é a terra de ligação e o mar aberto
   (os chunks, o `Oceano` do mundo e um anel de mar liso até o horizonte). É também a **física do mundo aberto**:
