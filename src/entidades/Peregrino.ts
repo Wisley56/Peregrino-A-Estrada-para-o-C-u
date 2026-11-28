@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { Modelo, variar } from '../voxel/Modelo';
-import { Visual, misturar } from '../core/Aparencia';
+import type { Visual } from '../personagem/Identidade';
+import { F, alturaQuadril, type Medidas } from '../personagem/Medidas';
+import { montarPeregrino, type Montado } from '../personagem/Montagem';
 import { lamparinaModelo } from '../mundo/Cenario';
 import type { Timoneiro } from './Barco';
 import { AJUSTES } from '../config/ajustes';
 
-const S = 0.085; // tamanho do voxel do personagem (m)
+/** A unidade das poses e dos encaixes (o voxel do mundo, m); o boneco em si é desenhado em voxels de `F`. */
+const S = 0.085;
 
 export interface Fisica {
   altura(x: number, z: number): number;
@@ -25,167 +27,6 @@ export function danoDeQueda(altura: number, coracoesMax: number) {
   if (altura <= AJUSTES.queda.segura) return 0;
   if (altura >= AJUSTES.queda.fatal) return coracoesMax;
   return Math.ceil((altura - AJUSTES.queda.segura) / AJUSTES.queda.porMeio) * 0.5;
-}
-
-const FIXAS = {
-  calca: 0x5b4a3a,
-  meia: 0x6b5444,
-  sandalia: 0x5a3a1e,
-  corda: 0xd8c79a,
-  cordaBranca: 0xeee8d8,
-  chapeu: 0x7a5a36,
-  vieira: 0xf2eee0,
-  galao: 0xc9a24a,
-  cajado: 0x8b6a3c,
-  cabaca: 0xd89a3a,
-  olho: 0x2a1a12,
-};
-
-/** Cabelo em voxels sobre a cabeça 6x6x6 (rosto em z = 5). */
-function pentear(m: Modelo, vis: Visual) {
-  const v = (x: number, y: number, z: number) => variar(vis.corCabelo, x, y, z, 0.05);
-  const p = (x: number, y: number, z: number, hex: number | ((x: number, y: number, z: number) => number) = v) => {
-    if (vis.chapeu && y >= 6) return; // o chapéu cobre o alto da cabeça
-    m.ponto(x, y, z, typeof hex === 'function' ? hex(x, y, z) : hex);
-  };
-  const capa = () => {
-    for (let x = 0; x < 6; x++) for (let z = 0; z < 6; z++) p(x, 5, z);
-    for (let x = 0; x < 6; x++) for (let z = 0; z < 5; z++) p(x, 4, z);
-    for (let x = 0; x < 6; x++) for (let y = 1; y < 5; y++) for (let z = 0; z < 2; z++) p(x, y, z);
-    for (const x of [0, 5]) for (let y = 2; y < 5; y++) for (let z = 2; z < 4; z++) p(x, y, z);
-  };
-  switch (vis.cabelo) {
-    case 'raspado': {
-      const ralo = misturar(vis.corCabelo, vis.corPele, 0.35);
-      for (let x = 0; x < 6; x++) for (let z = 0; z < 6; z++) p(x, 5, z, ralo);
-      for (let x = 0; x < 6; x++) for (let y = 3; y < 5; y++) p(x, y, 0, ralo);
-      break;
-    }
-    case 'curto':
-      capa();
-      break;
-    case 'cacheado':
-      capa();
-      for (let x = -1; x < 7; x++)
-        for (let z = -1; z < 6; z++) if ((x + z) % 2 === 0) p(x, 6, z);
-      for (const x of [-1, 6]) for (let y = 2; y < 6; y++) for (let z = 0; z < 4; z++) if ((y + z) % 2 === 0) p(x, y, z);
-      for (let x = 0; x < 6; x++) for (let y = 1; y < 6; y++) if ((x + y) % 2) p(x, y, -1);
-      break;
-    case 'crespo':
-      for (let x = -1; x < 7; x++)
-        for (let y = 2; y < 9; y++)
-          for (let z = -2; z < 6; z++) {
-            const dx = (x - 2.5) / 4.1, dy = (y - 5) / 3.4, dz = (z - 2) / 4.1;
-            if (dx * dx + dy * dy + dz * dz > 1) continue;
-            if (z >= 4 && y <= 4 && x >= 0 && x <= 5) continue; // rosto livre
-            p(x, y, z);
-          }
-      break;
-    case 'longo':
-      capa();
-      for (let x = 0; x < 6; x++) for (let y = -4; y < 5; y++) p(x, y, -1);
-      for (const x of [-1, 6]) for (let y = -2; y < 5; y++) for (let z = -1; z < 3; z++) p(x, y, z);
-      break;
-    case 'tranca': {
-      capa();
-      const escuro = misturar(vis.corCabelo, 0x000000, 0.2);
-      for (let y = -7; y < 3; y++) for (let x = 2; x < 4; x++) p(x, y, -1, (y + x) % 2 ? escuro : vis.corCabelo);
-      p(2, -8, -1, 0xb8333a);
-      p(3, -8, -1, 0xb8333a);
-      break;
-    }
-    case 'coque':
-      capa();
-      for (let x = 1; x < 5; x++) for (let y = 3; y < 7; y++) for (let z = -3; z < -1; z++) if (!(x % 3 === 1 && y === 6)) p(x, y, z);
-      break;
-  }
-}
-
-function construirRig(vis: Visual) {
-  const v = (hex: number) => (x: number, y: number, z: number) => variar(hex, x, y, z, 0.035);
-  const f = vis.genero === 'f';
-  const R = vis.corRoupa;
-  const R2 = misturar(R, 0x1a1008, 0.3);
-  const destaque = vis.roupa === 'faixa' ? (R === 0xa65448 ? FIXAS.galao : 0xb8333a) : FIXAS.galao;
-
-  // perna em duas peças (coxa e canela) com joelho, para ajoelhar de verdade
-  const perna = () => ({
-    coxa: new Modelo().caixa(0, 4, 0, 3, 4, 3, v(f ? FIXAS.meia : FIXAS.calca)).malha(S, [1.5, 8, 1.5]),
-    canela: new Modelo()
-      .caixa(0, 2, 0, 3, 2, 3, v(f ? FIXAS.meia : FIXAS.calca))
-      .caixa(0, 0, 0, 3, 2, 4, v(FIXAS.sandalia))
-      .malha(S, [1.5, 4, 1.5]),
-  });
-
-  // tronco: 8 x 9 x 5, frente em z = 4
-  const t = new Modelo().caixa(0, 0, 0, 8, 9, 5, v(R));
-  if (f) {
-    for (const x of [0, 7]) for (let y = 3; y < 6; y++) for (let z = 0; z < 5; z++) t.ponto(x, y, z, null); // cintura
-    t.caixa(0, -4, 0, 8, 4, 5, v(R)); // saia longa
-    t.caixa(-1, -4, -1, 10, 1, 7, v(R2));
-  } else {
-    t.caixa(0, -2, 0, 8, 2, 5, v(R));
-  }
-  const barra = f ? -4 : -2;
-  switch (vis.roupa) {
-    case 'tunica':
-      t.caixa(f ? -1 : 0, barra, f ? -1 : 0, f ? 10 : 8, 1, f ? 7 : 5, FIXAS.galao);
-      t.caixa(2, 8, 4, 4, 1, 1, FIXAS.galao);
-      t.caixa(0, 2, 0, 8, 1, 5, v(FIXAS.corda));
-      break;
-    case 'capa':
-      t.caixa(-1, 6, -1, 10, 3, 7, v(R2));
-      t.caixa(3, 6, 6, 2, 2, 1, FIXAS.vieira);
-      t.caixa(0, 2, 0, 8, 1, 5, v(FIXAS.corda));
-      break;
-    case 'veste':
-      t.caixa(1, 7, -2, 6, 3, 2, v(R2)); // capuz caído nas costas
-      t.caixa(0, 2, 0, 8, 1, 5, FIXAS.cordaBranca);
-      t.caixa(5, -1, 5, 1, 3, 1, FIXAS.cordaBranca); // ponta do cordão franciscano
-      break;
-    case 'faixa':
-      for (const x of [2, 5]) t.caixa(x, barra + 1, 5, 1, 9 - barra - 1, 1, destaque);
-      t.caixa(2, 8, 0, 4, 1, 5, destaque);
-      break;
-  }
-  const tronco = t.malha(S, [4, 0, 2.5]);
-
-  const c = new Modelo().caixa(0, 0, 0, 6, 6, 6, v(vis.corPele));
-  const sombraPele = misturar(vis.corPele, 0x2a1a12, 0.22);
-  if (vis.idade === 'idoso') {
-    c.caixa(1, 4, 5, 4, 1, 1, sombraPele); // rugas na testa
-    c.ponto(0, 2, 5, sombraPele).ponto(5, 2, 5, sombraPele);
-  }
-  pentear(c, vis);
-  c.ponto(1, 2, 5, FIXAS.olho).ponto(4, 2, 5, FIXAS.olho);
-  if (f) c.ponto(1, 3, 5, FIXAS.olho).ponto(4, 3, 5, FIXAS.olho).caixa(2, 0, 5, 2, 1, 1, misturar(vis.corPele, 0xb84a4a, 0.35));
-  c.caixa(2, 1, 6, 2, 1, 1, sombraPele); // nariz
-  if (!f && vis.idade === 'idoso') c.caixa(0, -1, 4, 6, 2, 2, v(vis.corCabelo)).caixa(1, -2, 5, 4, 1, 1, v(vis.corCabelo)); // barba
-  else if (!f && vis.idade === 'adulto') c.caixa(1, 0, 5, 4, 1, 1, misturar(vis.corCabelo, vis.corPele, 0.4));
-  const cabeca = c.malha(S, [3, 0, 3]);
-
-  const chapeu = vis.chapeu
-    ? new Modelo()
-        .caixa(0, 0, 0, 10, 1, 10, v(FIXAS.chapeu))
-        .caixa(2, 1, 2, 6, 2, 6, v(FIXAS.chapeu))
-        .caixa(4, 1, 8, 2, 2, 1, FIXAS.vieira)
-        .malha(S, [5, 0, 5])
-    : null;
-
-  const braco = () =>
-    new Modelo()
-      .caixa(0, 2, 0, 2, 5, 2, v(vis.roupa === 'capa' ? R2 : R))
-      .caixa(0, 2, 0, 2, 1, 2, vis.roupa === 'tunica' ? FIXAS.galao : v(R))
-      .caixa(0, 0, 0, 2, 2, 2, v(vis.corPele))
-      .malha(S, [1, 7, 1]);
-
-  const cajado = new Modelo()
-    .caixa(0, 0, 0, 1, 24, 1, v(FIXAS.cajado))
-    .caixa(-1, 17, -1, 3, 3, 3, v(FIXAS.cabaca))
-    .caixa(0, 20, 0, 1, 1, 1, v(FIXAS.corda))
-    .malha(S, [0.5, 11, 0.5]);
-
-  return { perna, tronco, cabeca, chapeu, braco, cajado };
 }
 
 /** Mola amortecida de um grau de liberdade: segue o alvo com atraso e balança um pouco ao parar. */
@@ -274,24 +115,14 @@ export class Peregrino {
 
   constructor(visual: Visual) {
     this.visual = visual;
-    const quadril = 8 * S;
-    const ombro = quadril + 9 * S;
     this.pernaE = new THREE.Group();
-    this.pernaE.position.set(-2 * S, quadril, 0);
     this.pernaD = new THREE.Group();
-    this.pernaD.position.set(2 * S, quadril, 0);
-    this.joelhoE.position.y = -4 * S;
-    this.joelhoD.position.y = -4 * S;
     this.pernaE.add(this.joelhoE);
     this.pernaD.add(this.joelhoD);
     this.tronco = new THREE.Group();
-    this.tronco.position.set(0, quadril, 0);
     this.cabeca = new THREE.Group();
-    this.cabeca.position.set(0, ombro, 0);
     this.bracoE = new THREE.Group();
-    this.bracoE.position.set(-5 * S, ombro - 0.3 * S, 0);
     this.bracoD = new THREE.Group();
-    this.bracoD.position.set(5 * S, ombro - 0.3 * S, 0);
     this.cajado = new THREE.Group();
     this.cajado.position.set(0, -6 * S, 0.5 * S);
     this.bracoD.add(this.cajado);
@@ -309,10 +140,31 @@ export class Peregrino {
     this.vestir(visual);
   }
 
-  /** Remonta as peças do boneco com outro visual, sem mexer nas articulações nem na pose. */
+  /** A última montagem do boneco (as malhas e os voxels de cada parte), para a criação achar onde se clicou. */
+  montado!: Montado;
+  /** O comprimento da coxa (m): quanto o corpo desce ao ajoelhar. */
+  private alturaCoxa = 4 * S;
+
+  /** Põe as articulações nas medidas do corpo (altura, ombros, quadril). */
+  private posicionarJuntas(m: Medidas) {
+    const quadril = alturaQuadril(m) * F;
+    this.alturaCoxa = m.perna.coxa * F;
+    this.pernaE.position.set(-m.pernaX * F, quadril, 0);
+    this.pernaD.position.set(m.pernaX * F, quadril, 0);
+    this.joelhoE.position.y = -m.perna.coxa * F;
+    this.joelhoD.position.y = -m.perna.coxa * F;
+    this.tronco.position.set(0, quadril, 0);
+    this.cabeca.position.set(0, quadril + m.tronco.h * F, 0);
+    this.bracoE.position.set(-m.bracoX * F, quadril + m.bracoY * F, 0);
+    this.bracoD.position.set(m.bracoX * F, quadril + m.bracoY * F, 0);
+  }
+
+  /** Remonta as peças do boneco com outro visual, sem mexer na pose. */
   vestir(visual: Visual) {
     this.visual = visual;
-    const r = construirRig(visual);
+    const r = montarPeregrino(visual);
+    this.montado = r;
+    this.posicionarJuntas(r.m);
     const trocar = (junta: THREE.Object3D, ...malhas: (THREE.Mesh | null)[]) => {
       for (const filho of [...junta.children]) {
         if (filho === this.cajado || filho === this.cajadoCostas || filho === this.lamparina || filho === this.joelhoE || filho === this.joelhoD) continue;
@@ -321,17 +173,18 @@ export class Peregrino {
       }
       for (const m of malhas) if (m) junta.add(m);
     };
-    const pE = r.perna(), pD = r.perna();
-    trocar(this.pernaE, pE.coxa);
-    trocar(this.joelhoE, pE.canela);
-    trocar(this.pernaD, pD.coxa);
-    trocar(this.joelhoD, pD.canela);
-    trocar(this.tronco, r.tronco);
-    if (r.chapeu) r.chapeu.position.set(0, 6 * S, 0);
-    this.chapeu = r.chapeu;
-    trocar(this.cabeca, r.cabeca, r.chapeu);
-    trocar(this.bracoE, r.braco());
-    trocar(this.bracoD, r.braco());
+    const M = r.malhas;
+    trocar(this.pernaE, M.coxaE ?? null);
+    trocar(this.joelhoE, M.canelaE ?? null);
+    trocar(this.pernaD, M.coxaD ?? null);
+    trocar(this.joelhoD, M.canelaD ?? null);
+    trocar(this.tronco, M.tronco ?? null);
+    const chapeu = M.chapeu ?? null;
+    if (chapeu) chapeu.position.set(0, r.m.cabeca.h * F, 0);
+    this.chapeu = r.molaChapeu ? chapeu : null;
+    trocar(this.cabeca, M.cabeca ?? null, chapeu);
+    trocar(this.bracoE, M.bracoE ?? null);
+    trocar(this.bracoD, M.bracoD ?? null);
     trocar(this.cajado, r.cajado);
     trocar(this.cajadoCostas, new THREE.Mesh(r.cajado.geometry.clone(), r.cajado.material));
     this.raiz.traverse((o) => {
@@ -749,7 +602,7 @@ export class Peregrino {
       pD = mistura(pD, -0.12 - passo * 0.22);
       jE = mistura(jE, 1.57);
       jD = mistura(jD, 1.57);
-      corpoY = mistura(corpoY, -4 * S + Math.abs(passo) * 0.02);
+      corpoY = mistura(corpoY, -this.alturaCoxa + Math.abs(passo) * 0.02);
       corpoRx = mistura(corpoRx, 0.5);
       corpoRy += passo * 0.1 * k;
       bE = mistura(bE, -0.95);
@@ -790,7 +643,7 @@ export class Peregrino {
         const k = Math.min(1, t / 0.35);
         pE = pD = -0.05 * k;
         jE = jD = 1.57 * k;
-        corpoY = -4 * S * k;
+        corpoY = -this.alturaCoxa * k;
         bE = bD = -0.95;
         bEz = 0.42;
         bDz = -0.42;
@@ -818,7 +671,7 @@ export class Peregrino {
           jE = 1.35 * k;
           pD = 0.15 * k;
           jD = 1.65 * k;
-          corpoY = -4 * S * k;
+          corpoY = -this.alturaCoxa * k;
           corpoRx = 0.28 * k;
           bE = (-1.05 + afago) * k;
           bEz = (0.1 + Math.sin(t * 3.5) * 0.08) * k;

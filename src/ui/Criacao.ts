@@ -1,13 +1,43 @@
-import {
-  CABELOS_POR_GENERO, CORES_CABELO, CORES_ROUPA, Genero, Identidade, Idade, NOMES_CABELO, NOMES_IDADE,
-  NOMES_SUGERIDOS, ROUPAS, TAMANHO_NOME, TONS_PELE, normalizar,
-} from '../core/Aparencia';
+import { type Genero, type Identidade, type Idade, NOMES_IDADE, NOMES_SUGERIDOS, TAMANHO_NOME, migrarV1, normalizar } from '../personagem/Identidade';
+import { CABELOS_V1 as CORES_CABELO, PELES_V1 as TONS_PELE, ROUPAS_V1 as CORES_ROUPA } from '../personagem/catalogo/cores';
 import { rubiSVG } from './Vitral';
 
 type Linha =
   | { tipo: 'nome' }
   | { tipo: 'seletor'; rotulo: string; valor: () => string; mudar: (d: number) => void }
   | { tipo: 'cores'; rotulo: string; cores: number[]; nomes?: string[]; atual: () => number; escolher: (i: number) => void };
+
+// Provisório: esta tela ainda edita o formato antigo (índices e roupa inteiriça) e converte para o novo a cada mudança.
+type VarianteRoupa = 'tunica' | 'capa' | 'veste' | 'faixa';
+type EstiloCabelo = 'curto' | 'raspado' | 'cacheado' | 'crespo' | 'longo' | 'tranca' | 'coque';
+interface IdV1 { nome: string; genero: Genero; idade: Idade; pele: number; corCabelo: number; corRoupa: number; cabelo: EstiloCabelo; roupa: VarianteRoupa; chapeu: boolean }
+const ROUPAS: { valor: VarianteRoupa; nome: string }[] = [
+  { valor: 'tunica', nome: 'Túnica com galão' },
+  { valor: 'capa', nome: 'Capa de Santiago' },
+  { valor: 'veste', nome: 'Veste com capuz' },
+  { valor: 'faixa', nome: 'Túnica com estola' },
+];
+const NOMES_CABELO: Record<EstiloCabelo, string> = { curto: 'Curto', raspado: 'Raspado', cacheado: 'Cacheado', crespo: 'Crespo', longo: 'Longo', tranca: 'Trança', coque: 'Coque' };
+const CABELOS_POR_GENERO: Record<Genero, EstiloCabelo[]> = {
+  m: ['curto', 'raspado', 'cacheado', 'crespo', 'longo'],
+  f: ['longo', 'tranca', 'coque', 'cacheado', 'crespo', 'curto'],
+};
+const DO_CABELO: Record<string, EstiloCabelo> = { social: 'curto', raspado: 'raspado', cachos_curtos: 'cacheado', black_power: 'crespo', liso_solto: 'longo', tranca: 'tranca', coque_baixo: 'coque' };
+const DA_ROUPA: Record<string, VarianteRoupa> = { tunica_galao: 'tunica', veste_capuz: 'veste', tunica_estola: 'faixa' };
+const indice = (lista: number[], c: number | undefined) => Math.max(0, lista.indexOf(c ?? -1));
+function paraV1(id: Identidade): IdV1 {
+  const cab = DO_CABELO[id.cabelo.id] ?? CABELOS_POR_GENERO[id.genero][0];
+  return {
+    nome: id.nome, genero: id.genero, idade: id.idade,
+    pele: indice(TONS_PELE, id.pele),
+    corCabelo: indice(CORES_CABELO.map((c) => c.valor), id.cabelo.cor),
+    corRoupa: indice(CORES_ROUPA.map((c) => c.valor), id.pecas.tronco?.cores[0]),
+    cabelo: CABELOS_POR_GENERO[id.genero].includes(cab) ? cab : CABELOS_POR_GENERO[id.genero][0],
+    roupa: id.pecas.porCima ? 'capa' : DA_ROUPA[id.pecas.tronco?.id ?? ''] ?? 'capa',
+    chapeu: !!id.pecas.cabeca,
+  };
+}
+const paraV2 = (v: IdV1) => normalizar(migrarV1(v));
 
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const ciclo = (i: number, d: number, n: number) => (i + d + n) % n;
@@ -21,7 +51,7 @@ export class Criacao {
   private linhas: Linha[];
   private elementos: HTMLElement[] = [];
   private foco = 0;
-  private id: Identidade;
+  private id: IdV1;
   idadePrevia: Idade = 'jovem';
   private teclado = (e: KeyboardEvent) => this.tecla(e);
 
@@ -31,7 +61,7 @@ export class Criacao {
     private aoConfirmar: (id: Identidade) => void,
     private aoVoltar: () => void,
   ) {
-    this.id = normalizar(inicial ?? undefined);
+    this.id = paraV1(normalizar(inicial ?? undefined));
     this.idadePrevia = this.id.idade;
     const idades: Idade[] = ['jovem', 'adulto', 'idoso'];
     this.linhas = [
@@ -180,7 +210,7 @@ export class Criacao {
     const valido = this.id.nome.trim().length > 0;
     this.raiz.querySelector<HTMLButtonElement>('.confirmar')!.disabled = !valido;
     this.focar(this.foco);
-    if (remontar) this.aoMudar({ ...this.id }, this.idadePrevia);
+    if (remontar) this.aoMudar(paraV2(this.id), this.idadePrevia);
   }
 
   private tecla(e: KeyboardEvent) {
@@ -219,6 +249,6 @@ export class Criacao {
     if (!this.id.nome.trim()) return;
     window.removeEventListener('keydown', this.teclado);
     this.raiz.remove();
-    this.aoConfirmar(normalizar({ ...this.id })); // a idade real continua a do save
+    this.aoConfirmar(paraV2(this.id)); // a idade real continua a do save
   }
 }
