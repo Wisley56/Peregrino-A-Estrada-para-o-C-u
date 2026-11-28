@@ -15,6 +15,7 @@ import { escurecer } from './PocoMeioDia';
 import { CapelaRegional, type EstiloCapela } from './Capela';
 import type { DefNpc } from '../entidades/Npc';
 import { ORIGENS } from './aberto/Geografia';
+import { palmeira, marco, pedregulho, arbusto } from './Vegetacao';
 
 /**
  * O Deserto das Vozes (segunda região). Fica longe do Vale (em ORIGEM) e é uma área separada,
@@ -110,73 +111,6 @@ function distRastro(x: number, z: number) {
 }
 
 // ───────────────────────────── modelos (arte por código) ─────────────────────────────
-
-/** Tamareira: tronco anelado e levemente inclinado, folhas caídas e cachos de tâmaras. */
-export function palmeira(semente: number, material: THREE.Material = materialVoxel) {
-  const rnd = aleatorio(semente);
-  const m = new Modelo();
-  const alt = 20 + Math.floor(rnd() * 6);
-  const inc = (rnd() - 0.5) * 0.25;
-  for (let y = 0; y < alt; y++) {
-    const ox = Math.round(inc * y * y * 0.05);
-    m.caixa(ox, y, 0, 2, 1, 2, y % 3 === 0 ? 0x6e5232 : 0x8a6a42);
-  }
-  const tx = Math.round(inc * alt * alt * 0.05);
-  for (let f = 0; f < 7; f++) {
-    const a = (f / 7) * Math.PI * 2 + rnd();
-    for (let t = 0; t < 11; t++) {
-      const x = tx + Math.round(Math.cos(a) * t), z = Math.round(Math.sin(a) * t);
-      const y = alt + 1 - Math.round(t * t * 0.05);
-      m.ponto(x, y, z, t % 2 ? 0x4f8a3a : 0x3f7a30).ponto(x + 1, y, z, 0x467f34);
-    }
-  }
-  m.caixa(tx - 1, alt - 2, 0, 1, 2, 1, 0xb8692a).caixa(tx + 2, alt - 2, 1, 1, 2, 1, 0xa85a22);
-  return m.malha(0.2, [1, 0, 1], material);
-}
-
-/** Marco de pedras empilhadas (o rastro dos peregrinos). */
-export function marco(semente: number) {
-  const rnd = aleatorio(semente);
-  const m = new Modelo();
-  const pedra = (x: number, y: number, z: number) => variar(0x9a8a74, x, y, z, 0.08);
-  let y = 0;
-  for (let n = 4; n >= 1; n--) {
-    const off = Math.round((rnd() - 0.5) * 2);
-    m.caixa(-n + off, y, -n, n * 2, 2, n * 2, pedra);
-    y += 2;
-  }
-  return m.malha(0.15, [0, 0, 0]);
-}
-
-/** Pedregulho de arenito. */
-export function pedregulho(semente: number) {
-  const rnd = aleatorio(semente);
-  const m = new Modelo();
-  const r = 3 + rnd() * 3;
-  for (let x = -6; x <= 6; x++)
-    for (let y = 0; y <= 6; y++)
-      for (let z = -6; z <= 6; z++) {
-        const e = (x * x) / (r * r) + (y * y) / (r * r * 0.55) + (z * z) / (r * r * 0.8);
-        if (e <= 1 + Math.sin(x * 1.7 + z) * 0.15) m.ponto(x, y, z, variar(y > 3 ? 0xc48a58 : 0xa86a40, x, y, z, 0.07));
-      }
-  return m.malha(0.25, [0, 0, 0]);
-}
-
-/** Arbusto seco. */
-export function arbusto(semente: number) {
-  const rnd = aleatorio(semente);
-  const m = new Modelo();
-  for (let g = 0; g < 7; g++) {
-    let x = 0, z = 0;
-    const dx = rnd() - 0.5, dz = rnd() - 0.5;
-    for (let y = 0; y < 5; y++) {
-      x += dx * 1.4;
-      z += dz * 1.4;
-      m.ponto(Math.round(x), y, Math.round(z), y > 2 ? 0x8a7a4a : 0x6e5a36);
-    }
-  }
-  return m.malha(0.15, [0, 0, 0]);
-}
 
 /** Poço de pedra com trave e balde. */
 function poco() {

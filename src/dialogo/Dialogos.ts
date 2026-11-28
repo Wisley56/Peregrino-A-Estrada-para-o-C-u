@@ -1,5 +1,4 @@
-import { Story } from 'inkjs';
-import roteiro from '../dialogos/peregrino.ink';
+import type { Story } from 'inkjs';
 import { falante, type Falante } from './Falantes';
 import { ehGesto, type Gesto } from '../entidades/Gestos';
 
@@ -54,14 +53,23 @@ const LINHA = /^([a-z_]+):\s*(.*)$/s;
  * é um nó (`antao`, `vale_altar`…) tocado com `tocar`. Conversas pedidas durante outra entram na fila.
  */
 export class Dialogos {
-  private historia: Story;
+  /** A história, depois de `carregar`. */
+  private historia!: Story;
   private fila: { no: string; fim?: () => void }[] = [];
   private tocando = false;
 
   constructor(
     private palco: Palco,
     private ctx: ContextoDialogo,
-  ) {
+  ) {}
+
+  /**
+   * Baixa o motor do Ink e o roteiro compilado (um pedaço à parte do pacote, que chega junto com o resto da largada)
+   * e prepara a história. Precisa terminar antes da primeira conversa (`Jogo.carregar` espera).
+   */
+  async carregar() {
+    const [{ Story }, { default: roteiro }] = await Promise.all([import('inkjs'), import('../dialogos/peregrino.ink')]);
+    const ctx = this.ctx;
     this.historia = new Story(roteiro);
     const h = this.historia;
     h.onError = (msg) => console.error(`[ink] ${msg}`);

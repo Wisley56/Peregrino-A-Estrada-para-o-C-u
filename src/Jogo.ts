@@ -142,7 +142,8 @@ export class Jogo {
   /** Carrega o mundo "limpo" (fundo da tela inicial). O progresso entra depois, em `iniciarSlot`. */
   async carregar() {
     const ctx = this.ctx;
-    ctx.mundoLeve = await carregarMundoLeve(urlMundoLeve);
+    // o mundo leve e os diálogos (o Ink vem num pedaço à parte) chegam juntos
+    [ctx.mundoLeve] = await Promise.all([carregarMundoLeve(urlMundoLeve), ctx.dialogos.carregar()]);
     await ctx.fauna.povoarErmo();
     ctx.estado.checkpoint = this.inicio();
     await ctx.regioes.irAoCheckpoint();
