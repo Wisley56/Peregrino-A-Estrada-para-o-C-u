@@ -6,7 +6,7 @@ import type { Parte } from './tipos';
  * O corpo nu de cada parte, em pele: é sobre ele que as roupas se ajustam (`Pintura.cobrir` pinta só o corpo).
  * Coordenadas de cada parte em `Medidas`.
  */
-export function corpoDa(parte: Parte, m: Medidas, pele: number, feminino: boolean): Grade {
+export function corpoDa(parte: Parte, m: Medidas, pele: number): Grade {
   const g = new Grade();
   const caixa = (x: number, y: number, z: number, w: number, h: number, d: number) => {
     for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) for (let k = z; k < z + d; k++) g.pontoCru(i, j, k, pele, Mat.Pele, true);
@@ -23,8 +23,7 @@ export function corpoDa(parte: Parte, m: Medidas, pele: number, feminino: boolea
       caixa(0, 0, 0, p.w, p.pe, p.d + p.peFrente);
       break;
     case 'tronco':
-      caixa(0, 0, 0, t.w, t.h, t.d);
-      if (feminino) for (const x of [0, 1, t.w - 2, t.w - 1]) for (let y = 6; y < 12; y++) for (let z = 0; z < t.d; z++) g.apagar(x, y, z); // cintura
+      t.fileiras.forEach((f, y) => caixa(f.x0, y, f.z0, f.x1 - f.x0 + 1, 1, f.z1 - f.z0 + 1));
       break;
     case 'bracoE':
     case 'bracoD':

@@ -1,23 +1,10 @@
 import { sombra } from '../cor';
-import type { Pintura } from '../Pintura';
 import { Mat } from '../Pintura';
 import { FIXAS } from './cores';
+import { abaixoDoQuadril, calca, calcado, cinto, corpete, fileira, frente, manga, meioX, punho, saia, camada, tras } from './molde';
 import type { DefPeca } from './tipos';
 
 const COURO = 0xa4805a;
-
-/** Manga da roupa: o braço todo, menos a mão. */
-const manga = (p: Pintura, cor: number, punho?: number) => {
-  if (!p.ehBraco) return;
-  p.cobrir(cor, Mat.Tecido, (_x, y) => y >= p.m.braco.mao);
-  if (punho !== undefined) p.cobrir(punho, Mat.Metal, (_x, y) => y >= p.m.braco.mao && y < p.m.braco.mao + 2);
-};
-
-/** O corpo da túnica, com a barra curta abaixo do quadril (na escala antiga: 8 × 9 × 5 e a barra até y = −2). */
-const tunica = (p: Pintura, cor: number) => {
-  p.cobrir(cor);
-  p.grosso.caixa(0, -2, 0, 8, 2, 5, cor);
-};
 
 export const ROUPAS: DefPeca[] = [
   // ——— tronco ———
@@ -25,12 +12,18 @@ export const ROUPAS: DefPeca[] = [
     id: 'tunica_galao', nome: 'Túnica com galão', categoria: 'Tronco', encaixe: 'tronco', epoca: 'antigo',
     cores: [{ nome: 'Túnica', padrao: COURO }, { nome: 'Galão', padrao: FIXAS.galao }],
     pintar(p, [r, galao]) {
-      manga(p, r, galao);
+      manga(p, r);
+      punho(p, galao, 'longa', 2, Mat.Metal);
       if (p.parte !== 'tronco') return;
-      tunica(p, r);
-      p.grosso.caixa(0, -2, 0, 8, 1, 5, galao, Mat.Metal);
-      p.grosso.caixa(2, 8, 4, 4, 1, 1, galao, Mat.Metal);
-      p.grosso.caixa(0, 2, 0, 8, 1, 5, FIXAS.corda);
+      corpete(p, r);
+      saia(p, r, 4, { barra: galao, alturaBarra: 2 });
+      cinto(p, FIXAS.corda, p.m.tronco.cintura, 2, Mat.Tecido);
+      // a gola dourada na frente
+      const c = meioX(p), y = p.m.tronco.corpo - 1;
+      for (let x = Math.floor(c) - 2; x < Math.ceil(c) + 2; x++) {
+        const z = frente(p, x, y);
+        if (z !== null) p.ponto(x, y, z, galao, Mat.Metal).ponto(x, y - 1, frente(p, x, y - 1) ?? z, galao, Mat.Metal);
+      }
     },
   },
   {
@@ -39,8 +32,9 @@ export const ROUPAS: DefPeca[] = [
     pintar(p, [r, corda]) {
       manga(p, r);
       if (p.parte !== 'tronco') return;
-      tunica(p, r);
-      p.grosso.caixa(0, 2, 0, 8, 1, 5, corda);
+      corpete(p, r);
+      saia(p, r, 4);
+      cinto(p, corda, p.m.tronco.cintura, 2, Mat.Tecido);
     },
   },
   {
@@ -49,10 +43,20 @@ export const ROUPAS: DefPeca[] = [
     pintar(p, [r, cordao]) {
       manga(p, r);
       if (p.parte !== 'tronco') return;
-      tunica(p, r);
-      p.grosso.caixa(1, 7, -2, 6, 3, 2, sombra(r)); // capuz caído nas costas
-      p.grosso.caixa(0, 2, 0, 8, 1, 5, cordao);
-      p.grosso.caixa(5, -1, 5, 1, 3, 1, cordao); // ponta do cordão franciscano
+      corpete(p, r);
+      saia(p, r, 4);
+      cinto(p, cordao, p.m.tronco.cintura, 2, Mat.Tecido);
+      // o capuz caído nas costas
+      const c = meioX(p), topo = p.m.tronco.corpo;
+      for (let x = Math.floor(c) - 3; x < Math.ceil(c) + 3; x++)
+        for (let y = topo - 5; y < topo + 1; y++) {
+          const z = tras(p, x, Math.min(y, topo - 1));
+          if (z !== null) p.caixa(x, y, z - 2, 1, 1, 2, sombra(r));
+        }
+      // a ponta do cordão franciscano, pendendo na frente
+      const x = Math.floor(c) + 2;
+      const z = frente(p, x, p.m.tronco.cintura) ?? fileira(p, 0).z1;
+      p.caixa(x, -3, z + 1, 1, p.m.tronco.cintura + 3, 1, cordao);
     },
   },
   {
@@ -61,9 +65,19 @@ export const ROUPAS: DefPeca[] = [
     pintar(p, [r, estola]) {
       manga(p, r);
       if (p.parte !== 'tronco') return;
-      tunica(p, r);
-      for (const x of [2, 5]) p.grosso.caixa(x, -1, 5, 1, 9, 1, estola);
-      p.grosso.caixa(2, 8, 0, 4, 1, 5, estola);
+      corpete(p, r);
+      saia(p, r, 4);
+      // as duas faixas da estola descem pelo peito, por cima da túnica, e passam sobre os ombros
+      const c = meioX(p), topo = p.m.tronco.corpo;
+      for (const x of [Math.floor(c) - 3, Math.ceil(c) + 2])
+        for (let y = -3; y < topo; y++) {
+          const z = frente(p, x, y);
+          if (z !== null) p.ponto(x, y, z + 1, estola);
+        }
+      for (let x = Math.floor(c) - 3; x <= Math.ceil(c) + 2; x++) {
+        const f = fileira(p, topo - 1);
+        for (let z = f.z0; z <= f.z1; z++) if (p.g.tem(x, topo - 1, z)) p.ponto(x, topo - 1, z, estola);
+      }
     },
   },
 
@@ -74,8 +88,16 @@ export const ROUPAS: DefPeca[] = [
     pintar(p, [capa, vieira]) {
       manga(p, capa);
       if (p.parte !== 'tronco') return;
-      p.grosso.caixa(-1, 6, -1, 10, 3, 7, capa);
-      p.grosso.caixa(3, 6, 6, 2, 2, 1, vieira, Mat.Liso);
+      const topo = p.m.tronco.corpo;
+      // a esclavina: uma camada sobre os ombros e o peito
+      camada(p, capa, topo - 6, topo);
+      corpete(p, capa, topo - 1, topo);
+      const c = meioX(p);
+      for (let x = Math.floor(c) - 2; x < Math.ceil(c) + 2; x++)
+        for (let y = topo - 5; y < topo - 1; y++) {
+          const z = frente(p, x, y);
+          if (z !== null) p.ponto(x, y, z + 1, vieira, Mat.Liso);
+        }
     },
   },
 
@@ -83,20 +105,17 @@ export const ROUPAS: DefPeca[] = [
   {
     id: 'calca_linho', nome: 'Calça de linho', categoria: 'Pernas', encaixe: 'pernas', epoca: 'antigo',
     cores: [{ nome: 'Calça', padrao: FIXAS.calca }],
-    pintar(p, [calca]) {
-      if (p.ehCoxa) p.cobrir(calca);
-      if (p.ehCanela) p.cobrir(calca, Mat.Tecido, (_x, y) => y >= p.m.perna.pe);
+    pintar(p, [cor]) {
+      calca(p, cor);
     },
   },
   {
     id: 'saia_longa', nome: 'Saia longa', categoria: 'Pernas', encaixe: 'pernas', epoca: 'antigo', sugerido: 'f',
     cores: [{ nome: 'Saia', padrao: COURO }, { nome: 'Barra', padrao: sombra(COURO) }, { nome: 'Meia', padrao: FIXAS.meia }],
-    pintar(p, [saia, barra, meia]) {
-      if (p.ehCoxa) p.cobrir(meia);
-      if (p.ehCanela) p.cobrir(meia, Mat.Tecido, (_x, y) => y >= p.m.perna.pe);
-      if (p.parte !== 'tronco') return;
-      p.grosso.caixa(0, -4, 0, 8, 4, 5, saia);
-      p.grosso.caixa(-1, -4, -1, 10, 1, 7, barra);
+    pintar(p, [cor, barra, meia]) {
+      calca(p, meia);
+      corpete(p, cor, 0, 2);
+      saia(p, cor, abaixoDoQuadril(p, 0.55), { folga: 0, roda: 1, barra, alturaBarra: 2 });
     },
   },
 
@@ -105,7 +124,9 @@ export const ROUPAS: DefPeca[] = [
     id: 'sandalia', nome: 'Sandália de couro', categoria: 'Pés', encaixe: 'pes', epoca: 'antigo',
     cores: [{ nome: 'Couro', padrao: FIXAS.sandalia }],
     pintar(p, [couro]) {
-      if (p.ehCanela) p.cobrir(couro, Mat.Couro, (_x, y) => y < p.m.perna.pe);
+      if (!p.ehCanela) return;
+      // a sola e as tiras cruzadas sobre o pé
+      calcado(p, (x, y, z) => (y === 0 || (x + z + y) % 3 === 0 ? couro : null), 0);
     },
   },
 ];

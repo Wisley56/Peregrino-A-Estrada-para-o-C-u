@@ -9,9 +9,10 @@ export const ACESSORIOS: DefPeca[] = [
     mola: true, cortaCabelo: 0,
     pintar(p, [feltro, vieira]) {
       if (p.parte !== 'chapeu') return;
-      p.grosso.caixa(-2, 6, -2, 10, 1, 10, feltro, Mat.Couro);
-      p.grosso.caixa(0, 7, 0, 6, 2, 6, feltro, Mat.Couro);
-      p.grosso.caixa(2, 7, 6, 2, 2, 1, vieira, Mat.Liso);
+      const { w, h, d } = p.m.cabeca;
+      p.caixa(-4, h, -4, w + 8, 2, d + 8, feltro, Mat.Couro); // a aba larga
+      p.caixa(0, h + 2, 0, w, 4, d, feltro, Mat.Couro); // a copa
+      p.caixa(w / 2 - 2, h + 2, d, 4, 4, 1, vieira, Mat.Liso);
     },
   },
 ];

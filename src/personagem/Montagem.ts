@@ -60,7 +60,7 @@ export function pecasVestidas(v: Visual): { def: DefPeca; cores: number[]; encai
 /** Pinta uma parte do boneco: o corpo, as marcas, o rosto, as roupas de baixo para cima, o cabelo e o chapéu. */
 export function pintarParte(parte: Parte, v: Visual, m: Medidas): Grade {
   const id = v.id;
-  const g = corpoDa(parte, m, v.corPele, v.genero === 'f');
+  const g = corpoDa(parte, m, v.corPele);
   const pecas = pecasVestidas(v);
   const naCabeca = pecas.find((p) => p.encaixe === 'cabeca');
   const corte = naCabeca?.def.cortaCabelo === undefined ? Infinity : m.cabeca.h - naCabeca.def.cortaCabelo;

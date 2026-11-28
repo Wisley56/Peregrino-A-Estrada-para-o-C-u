@@ -2,10 +2,10 @@ import type * as THREE from 'three';
 import { CABELOS, TRACOS, pecasDo, peca as defPeca, type DefPeca, type Traco } from '../../personagem/catalogo';
 import { CORES_CABELO, CORES_LABIOS, CORES_OLHOS, CORES_TECIDO, PELES, type CorNomeada } from '../../personagem/catalogo/cores';
 import {
-  NOMES_IDADE, NOMES_SUGERIDOS, TAMANHO_NOME, copiar, identidadePadrao, normalizar, visualDe, type Visual,
+  ALTURAS, COMPLEICOES, NOMES_IDADE, NOMES_SUGERIDOS, TAMANHO_NOME, copiar, identidadePadrao, normalizar, visualDe, type Visual,
 } from '../../personagem/Identidade';
 import { ENCAIXES_ACESSORIO, sortear, type ParteDoSorteio } from '../../personagem/Sorteio';
-import type { Encaixe, Epoca, Genero, Idade, Identidade } from '../../personagem/tipos';
+import type { Compleicao, Encaixe, Epoca, Genero, Idade, Identidade } from '../../personagem/tipos';
 import { moverFoco } from '../NavegacaoControle';
 import { rubiSVG } from '../Vitral';
 import { Miniaturas, type Foco } from './Miniaturas';
@@ -54,6 +54,8 @@ const NOME_TRACO: Record<Traco, string> = {
 };
 const NOME_EPOCA: Record<Epoca, string> = { antigo: 'Antigo', moderno: 'Moderno', atemporal: '' };
 const IDADES: Idade[] = ['jovem', 'adulto', 'idoso'];
+const NOMES_ALTURA = ['Bem baixa', 'Baixa', 'Média', 'Alta', 'Bem alta'];
+const NOMES_COMPLEICAO: Record<Compleicao, string> = { magro: 'Magra', medio: 'Média', forte: 'Forte' };
 /** Encaixes cuja cor principal passa para a peça nova ao trocar (escolhe o azul, percorre os cortes em azul). */
 const MANTEM_COR = new Set<Encaixe>(['tronco', 'porCima', 'pernas']);
 const MAX_HISTORICO = 80;
@@ -328,6 +330,12 @@ export class Criador {
   private abaCorpo() {
     return [
       this.escolha('genero', 'Corpo', [{ id: 'm', nome: 'Masculino' }, { id: 'f', nome: 'Feminino' }], this.id.genero, (g) => this.trocarGenero(g as Genero)),
+      this.escolha('altura', 'Altura', ALTURAS.map((a) => ({ id: String(a), nome: NOMES_ALTURA[a + 2] })), String(this.id.corpo.altura), (a) =>
+        this.mudar('altura', (id) => (id.corpo.altura = Number(a))),
+      ),
+      this.escolha('compleicao', 'Compleição', COMPLEICOES.map((c) => ({ id: c, nome: NOMES_COMPLEICAO[c] })), this.id.corpo.compleicao, (c) =>
+        this.mudar('compleicao', (id) => (id.corpo.compleicao = c as Compleicao)),
+      ),
       this.cores('pele', 'Pele', PELES.map((valor) => ({ valor, nome: '' })), this.id.pele, (c) => this.mudar('pele', (id) => (id.pele = c!))),
       this.escolha('idade', 'Prévia do caminho', IDADES.map((i) => ({ id: i, nome: NOMES_IDADE[i] })), this.idadePrevia, (i) => {
         this.idadePrevia = i as Idade;
