@@ -1,8 +1,10 @@
-# A cada push e pull request: tipos, lint, testes unitários, build e o teste de fumaça nas regiões.
+# A cada pull request (e a cada push na main): tipos, lint, testes unitários e build num trabalho; o teste de fumaça
+# em dois trabalhos paralelos (o de memória sozinho leva mais de dez minutos com o desenho por software da CI).
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 concurrency:
@@ -12,7 +14,7 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -35,16 +37,38 @@ jobs:
       - name: Build
         run: npm run build
 
+  fumaca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: memoria
+            filtro: --grep "memória"
+          - parte: regioes
+            filtro: --grep-invert "memória"
+    name: fumaca (${{ matrix.parte }})
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
       - name: Navegador do teste de fumaça
         run: npx playwright install --with-deps chromium
 
       - name: Teste de fumaça
-        run: npm run test:fumaca
+        run: npm run test:fumaca -- ${{ matrix.filtro }}
 
       - name: Relatório do teste de fumaça
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: relatorio-fumaca
+          name: relatorio-fumaca-${{ matrix.parte }}
           path: test-results/
           retention-days: 7
