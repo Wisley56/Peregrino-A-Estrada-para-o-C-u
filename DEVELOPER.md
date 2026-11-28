@@ -62,7 +62,9 @@ O protótipo 2D anterior (Phaser) continua em `../jogo`, como referência de sis
   ao Vale) e falha se, no fim, ficar outra região carregada além do Vale ou se a segunda volta subir as geometrias
   ou as texturas do `renderer.info.memory` além de uma folga. A primeira volta é aquecimento: o three.js conta o que
   já foi desenhado uma vez, e isso depende do caminho.
-- **CI (`.github/workflows/ci.yml`):** a cada push e PR roda typecheck, lint, testes, build e a fumaça.
+- **CI (`.github/workflows/ci.yml`):** a cada PR e a cada push na `main`. Três trabalhos em paralelo: typecheck,
+  lint, testes e build; a fumaça de memória (pelo título, `--grep "memória"`); e o resto da fumaça. Um teste de
+  fumaça novo entra no terceiro sozinho; se for longo, ganha um trabalho próprio na matriz.
 
 ### Tempo do jogo
 
@@ -303,12 +305,12 @@ Ordem dos passes:
 
 Predefinições (`PREDEFINICOES`):
 
-| | Resolução | Sombras | Antisserrilhado | Bloom | GTAO | Cinema |
-|---|---|---|---|---|---|---|
-| Baixa | 75% | simples | FXAA | não | não | não |
-| **Média** (padrão) | 100% | suaves | FXAA | sim | não | sim |
-| Alta | 100% | suaves | MSAA 4× | sim | não | sim |
-| Ultra | 150% | detalhadas (4096) | MSAA 4× | sim | sim | sim |
+| | Resolução | Sombras | Antisserrilhado | Bloom | GTAO | Cinema | Distância | Miúdo |
+|---|---|---|---|---|---|---|---|---|
+| Baixa | 75% | simples | FXAA | não | não | não | curta | pouco |
+| **Média** (padrão) | 100% | suaves | FXAA | sim | não | sim | média | muito |
+| Alta | 100% | suaves | MSAA 4× | sim | não | sim | longa | muito |
+| Ultra | 150% | detalhadas (4096) | MSAA 4× | sim | sim | sim | longa | muito |
 
 Notas:
 
@@ -316,6 +318,47 @@ Notas:
   PCFSoft) e marca os materiais com `needsUpdate` quando o tipo de sombra muda.
 - O GTAO renderiza a cena de novo para tirar as normais. Por isso o custo acompanha a geometria, não os pixels:
   numa GPU integrada (Iris Xe), passa de 60 ms por quadro. Fica só na Ultra.
+
+Além do render, a tela de Gráficos tem:
+
+- **Distância de visão** e **vegetação miúda** (`src/config/qualidade.ts`, `QUALIDADE`), que fazem parte das
+  predefinições (baixa: curta e pouca; média: média e muita; alta e ultra: longa e muita).
+  - A distância (0,6, 0,8 ou 1) multiplica:
+    - os raios dos níveis do chão do ermo (`Chunks`);
+    - o alcance das árvores e do miúdo (`Recheio`);
+    - a distância em que os bichos aparecem e os bandos nascem (`Fauna`).
+  - A névoa nunca passa de 90% do alcance do chão (`limiteDaNevoa`, em `Ambiente`).
+  - A vegetação miúda só rareia o capim, as flores e as pedrinhas, por um sorteio à parte. As árvores e as pedras
+    grandes têm colisão e são as mesmas em qualquer máquina.
+  - Mudar uma das duas refaz o chão e a vegetação do ermo (`reconfigurar`).
+- **Resolução dinâmica** (`src/core/ResolucaoDinamica.ts`), fora das predefinições: desligada, ou com o alvo de 60 ou
+  30 qps (o padrão é 60).
+  - Baixa a resolução em degraus de 10% quando a média do quadro passa 15% do alvo, até 60% da resolução escolhida.
+  - Com a sincronia vertical não dá para medir a folga, então a subida (8%) é uma tentativa depois de um tempo bom.
+    Se o quadro piorar em seguida, a resolução volta e a próxima tentativa espera o dobro (de 4 s até 60 s).
+  - Quadros de mais de 0,1 s (carregamento, aba escondida) não contam.
+  - O F3 e a tela de Gráficos mostram a resolução em uso.
+- **Predefinição pela máquina** (`src/core/SugestaoGraficos.ts`): na primeira vez (nada salvo em
+  `peregrino-preferencias`), a tela inicial mede 3 s na média e escolhe pelo resultado e pelo nome da placa de vídeo:
+  - desenho por software ou menos de 35 qps: baixa;
+  - menos de 52 qps: média;
+  - placa dedicada folgada: alta. A ultra nunca é escolhida sozinha.
+
+  Abrir as Configurações ou começar a jogar durante a medida a cancela, sem salvar nada; ela se repete na próxima
+  vez. A sessão `?teste` começa direto, então os testes de fumaça nunca medem. A escolha sai no console (`Gráficos: predefinição …`).
+
+### Transparência
+
+O pós-processamento não deixa o fundo vazar: um objeto `transparent` com opacidade 1 cobre tudo atrás dele (conferido
+na névoa do Vale). Duas coisas fazem um transparente parecer mais ralo do que a opacidade diz:
+
+- **A mistura é em luz linear** (o alvo `HalfFloat`), e só depois vira sRGB. Um transparente escuro sobre um fundo
+  claro deixa passar muito mais do que parece: 12% de céu sobre a névoa preta do véu aparecem como uma faixa clara.
+  Para escurecer o que está atrás, use opacidade alta (0,97 ou mais), ou um material opaco que só fica transparente
+  numa transição.
+- **Só a face da frente é desenhada** (`FrontSide`): um volume transparente tem uma camada só, não duas. Para
+  névoa, vidro grosso e água vista de cima, a espessura tem de vir da opacidade (ou de `DoubleSide`, com o custo de
+  ordenar as faces).
 
 ## Regras do jogo
 
