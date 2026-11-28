@@ -103,9 +103,12 @@ export class Preferencias {
   vibracao: boolean;
   /** Planos de cinema nas conversas com os NPCs (desligada, a câmera de jogo fica onde está). */
   cameraConversa: boolean;
+  /** Nada foi salvo ainda: o jogo mede a máquina e sugere a predefinição (src/core/SugestaoGraficos.ts). */
+  readonly primeiraVez: boolean;
 
   constructor() {
     const d = ler();
+    this.primeiraVez = d.graficos === undefined;
     const s = Number(d.sensibilidade);
     this.sensibilidade = Number.isFinite(s) ? Math.min(SENSIBILIDADE_MAX, Math.max(SENSIBILIDADE_MIN, s)) : SENSIBILIDADE_PADRAO;
     const sc = Number(d.sensibilidadeControle);
