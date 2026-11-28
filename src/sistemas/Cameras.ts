@@ -3,6 +3,9 @@ import { ARFAGEM_LIVRE } from '../core/Camera';
 import { REGIOES } from '../historia/Regioes';
 import type { Mundo } from '../mundo/Mundo';
 import { Parte } from './Sistema';
+import { girarPara } from '../entidades/Peregrino';
+import { F, alturaQuadril } from '../personagem/Medidas';
+import type { Enquadre } from '../ui/criacao/Criador';
 
 /** A câmera de jogo (dentro das capelas, no barco, na confissão), a de conversa, a da criação, a mira e o quadro. */
 export class SistemaCameras extends Parte {
@@ -66,23 +69,91 @@ export class SistemaCameras extends Parte {
     this.ctx.efeitos.renderizar(dt, this.ctx.modoCriacao ? 1 : cor * (1 - peso * 0.8));
   }
 
-  /** Câmera de retrato: o peregrino fica de frente, à direita do painel (ou acima dele, em tela estreita). */
+  // ——— a criação do personagem ———
+
+  private enquadre: Enquadre = 'corpo';
+  private zoomCri = 1;
+  /** Altura do alvo e distância atuais (seguem as do enquadre aos poucos). */
+  private criY = 1.05;
+  private criDist = 3.4;
+  /** Por quanto tempo ainda girar o boneco para o lado que o enquadre pede (s). */
+  private girando = 0;
+
+  entrarCriacao() {
+    this.enquadre = 'corpo';
+    this.zoomCri = 1;
+    this.criY = 1.05;
+    this.criDist = 3.4;
+    this.girando = 0;
+  }
+
+  enquadrarCriacao(e: Enquadre) {
+    if (e === this.enquadre) return;
+    this.enquadre = e;
+    this.zoomCri = 1;
+    this.girando = 1.4;
+  }
+
+  zoomCriacao(fator: number) {
+    this.zoomCri = Math.min(1.8, Math.max(0.45, this.zoomCri * fator));
+  }
+
+  /** Altura do alvo (m acima dos pés), distância e para onde o boneco olha em cada enquadre (π = de frente). */
+  private alvoDoEnquadre() {
+    const { m } = this.ctx.peregrino.montado;
+    const quadril = alturaQuadril(m) * F;
+    const ombro = quadril + m.tronco.h * F;
+    const rosto = ombro + m.cabeca.h * F * 0.5;
+    const pulso = quadril + (m.bracoY - m.braco.comp + m.braco.mao) * F;
+    const fr = Math.PI - 0.3; // três quartos
+    switch (this.enquadre) {
+      case 'corpo':
+        return { y: 1.05, dist: 3.4, rumo: null };
+      case 'rosto':
+        return { y: rosto + 0.02, dist: 1.75, rumo: fr };
+      case 'busto':
+        return { y: ombro + 0.2, dist: 2.6, rumo: fr }; // com folga para o chapéu e o coque
+      case 'tronco':
+        return { y: quadril + m.tronco.h * F * 0.6, dist: 2.9, rumo: fr };
+      case 'pernas':
+        return { y: quadril * 0.6, dist: 2.6, rumo: fr };
+      case 'pes':
+        return { y: 0.16, dist: 1.5, rumo: fr };
+      case 'pulsoE':
+        return { y: pulso, dist: 1.3, rumo: Math.PI / 2 + 0.45 };
+      case 'pulsoD':
+        return { y: pulso, dist: 1.3, rumo: -Math.PI / 2 - 0.45 };
+      case 'costas':
+        return { y: quadril + m.tronco.h * F * 0.6, dist: 3.0, rumo: 0.3 };
+    }
+  }
+
+  /** Câmera de retrato: o peregrino fica à direita do painel (ou acima dele, em tela estreita). */
   quadroCriacao(dt: number) {
     const per = this.ctx.peregrino;
-    // girar o boneco: arrastando o mouse ou no analógico direito
+    const alvoE = this.alvoDoEnquadre();
+    // girar o boneco: arrastando o mouse ou no analógico direito; no corpo inteiro ele gira sozinho, devagar
     const giro = this.ctx.entrada.controle.direito[0];
+    const mexendo = this.ctx.entrada.segurando('Mouse0') || !!giro;
     this.rumoCriacao -= this.ctx.entrada.mouseDx * 0.01 + giro * dt * 3;
-    if (!this.ctx.entrada.segurando('Mouse0') && !giro) this.rumoCriacao += dt * 0.25;
+    this.girando = mexendo ? 0 : Math.max(0, this.girando - dt);
+    if (this.girando > 0 && alvoE.rumo !== null) this.rumoCriacao = girarPara(this.rumoCriacao, alvoE.rumo, dt * 5);
+    else if (!mexendo && alvoE.rumo === null) this.rumoCriacao += dt * 0.25;
     per.rumo = this.rumoCriacao;
     per.atualizar(dt, this.ctx.regioes.fisica, new THREE.Vector3(), 0, false, null);
+
+    const k = Math.min(1, dt * 5);
+    this.criY += (alvoE.y - this.criY) * k;
+    this.criDist += (alvoE.dist * this.zoomCri - this.criDist) * k;
     const estreita = innerWidth < 760;
-    const alvo = per.pos.clone().add(new THREE.Vector3(0, 1.05, 0));
+    const dist = this.criDist * (estreita ? 1.5 : 1);
+    const alvo = per.pos.clone().add(new THREE.Vector3(0, this.criY, 0));
     const cam = this.ctx.camera.cam;
-    const dist = estreita ? 5.2 : 3.4;
-    cam.position.set(alvo.x, alvo.y + 0.35, alvo.z - dist);
+    cam.position.set(alvo.x, alvo.y + 0.1 * dist, alvo.z - dist);
     const olhar = alvo.clone();
-    if (estreita) olhar.y -= 1.05;
-    else olhar.x += 0.95; // de -z olhando para +z, a direita da tela é -x: o boneco vai para a direita
+    // de -z olhando para +z, a direita da tela é -x: o boneco vai para a direita do painel (ou para cima dele)
+    if (estreita) olhar.y -= 0.2 * dist;
+    else olhar.x += 0.28 * dist;
     cam.lookAt(olhar);
   }
 }
