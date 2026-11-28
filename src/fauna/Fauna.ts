@@ -3,6 +3,7 @@ import type { Fisica } from '../entidades/Peregrino';
 import { Animal } from './Animal';
 import type { IdEspecie, VozAnimal } from './Especies';
 import { AJUSTES } from '../config/ajustes';
+import { QUALIDADE } from '../config/qualidade';
 
 /** Um grupo de bichos de uma espécie numa parte da região. */
 export interface Povoamento {
@@ -86,8 +87,8 @@ export class Fauna {
     for (const s of this.sitios) {
       const [cx, cz] = Array.isArray(s.p.centro) ? s.p.centro : [s.p.centro.x, s.p.centro.z];
       const d = Math.hypot(cx - jogador.x, cz - jogador.z) - s.p.raio;
-      if (d < AJUSTES.fauna.sitioEntra && !s.bichos && !s.carregando) void this.soltar(s);
-      else if (d > AJUSTES.fauna.sitioSai && s.bichos) {
+      if (d < AJUSTES.fauna.sitioEntra * QUALIDADE.alcance && !s.bichos && !s.carregando) void this.soltar(s);
+      else if (d > AJUSTES.fauna.sitioSai * QUALIDADE.alcance && s.bichos) {
         for (const b of s.bichos) {
           this.grupo.remove(b.raiz);
           const i = this.animais.indexOf(b);
@@ -152,7 +153,7 @@ export class Fauna {
     let dPerto = Infinity;
     for (const b of this.animais) {
       const d = Math.hypot(b.pos.x - jogador.x, b.pos.z - jogador.z);
-      b.raiz.visible = d < AJUSTES.fauna.distVisivel;
+      b.raiz.visible = d < AJUSTES.fauna.distVisivel * QUALIDADE.alcance;
       if (d > AJUSTES.fauna.distAtivo) continue;
       b.atualizar(dt, this.fis, jogador);
       if (b.ficha.voz && d < dPerto) {

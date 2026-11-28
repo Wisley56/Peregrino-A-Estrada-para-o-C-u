@@ -9,6 +9,9 @@ import type { OpcoesDev } from './dev/tipos';
 import { Contexto } from './jogo/Contexto';
 import { carregarMundoLeve } from './mundo/aberto/MundoLeve';
 import urlMundoLeve from './mundo/aberto/mundo-leve.bin?url';
+import { aplicarQualidade } from './config/qualidade';
+import { nomeDaPlaca, Sondagem, sugerirPredefinicao } from './core/SugestaoGraficos';
+import { PREDEFINICOES } from './core/Preferencias';
 
 /**
  * O orquestrador: cria o renderizador e o `Contexto` (os serviços, as áreas, os sistemas e a história de cada região),
@@ -113,9 +116,16 @@ export class Jogo {
     return this.ctx.viagem.motivoParaNaoViajar();
   }
 
-  /** Aplica a tela de Gráficos: resolução, sombras e a cadeia de pós-processamento. */
+  /** Aplica a tela de Gráficos: resolução, sombras, a cadeia de pós-processamento e o alcance do mundo aberto. */
   aplicarGraficos() {
     const g = this.ctx.prefs.graficos;
+    if (aplicarQualidade(g)) {
+      // o ermo refaz o chão e a vegetação com o novo alcance, e a névoa acompanha
+      this.ctx.ermoDoMundo?.chunks.reconfigurar();
+      this.ctx.ermoDoMundo?.recheio.reconfigurar();
+      if (this.ctx.area) this.ctx.ambiente.aplicarAmbiente();
+    }
+    this.ctx.resolucao.reiniciar();
     this.ctx.renderer.setPixelRatio(g.resolucao);
     this.ctx.renderer.setSize(innerWidth, innerHeight);
     const ligadas = g.sombras !== 'desligadas';
@@ -148,7 +158,32 @@ export class Jogo {
     ctx.estado.checkpoint = this.inicio();
     await ctx.regioes.irAoCheckpoint();
     ctx.interacoes.criarInteracoes();
+    // na primeira vez, a tela inicial mede a máquina e escolhe a predefinição
+    if (ctx.prefs.primeiraVez) this.sondagem = new Sondagem();
     ctx.renderer.setAnimationLoop(() => this.quadro());
+  }
+
+  /**
+   * A medida da primeira vez, só na tela inicial: `null` depois dela, ou se o jogador abrir as Configurações ou
+   * começar a jogar antes (aí nada é salvo e ela se repete na próxima vez). Fora da tela inicial, a troca de
+   * predefinição recompilaria os materiais no meio do jogo.
+   */
+  private sondagem: Sondagem | null = null;
+
+  private sondar(intervalo: number) {
+    if (!this.sondagem) return;
+    if (this.ctx.menus.config.aberta || this.ctx.comecou) {
+      this.sondagem = null;
+      return;
+    }
+    const qps = this.sondagem.medir(intervalo);
+    if (qps === null) return;
+    this.sondagem = null;
+    const placa = nomeDaPlaca(this.ctx.renderer), p = sugerirPredefinicao(qps, placa);
+    console.info(`Gráficos: predefinição ${p} (${qps.toFixed(0)} qps na média; placa: ${placa || 'desconhecida'})`);
+    this.ctx.prefs.graficos = { ...this.ctx.prefs.graficos, predefinicao: p, ...PREDEFINICOES[p] };
+    this.ctx.prefs.salvar();
+    this.aplicarGraficos();
   }
 
   /**
@@ -250,10 +285,23 @@ export class Jogo {
   }
 
   /** Um quadro: o tempo, os menus e a pausa, as cenas da agenda, o jogo (se começou), as câmeras e o desenho. */
+  /** Mede o quadro para a resolução dinâmica e, se ela mudou, refaz o tamanho do render. */
+  private resolucaoDinamica(intervalo: number) {
+    const g = this.ctx.prefs.graficos;
+    if (g.dinamica === 'desligada' || this.sondagem) return;
+    const escala = this.ctx.resolucao.medir(intervalo, Number(g.dinamica));
+    if (escala === null) return;
+    this.ctx.renderer.setPixelRatio(g.resolucao * escala);
+    this.ctx.renderer.setSize(innerWidth, innerHeight);
+    this.ctx.efeitos.tamanho(innerWidth, innerHeight);
+  }
+
   private quadro() {
     const ctx = this.ctx;
     const bruto = this.ctx.relogio.getDelta();
     if (bruto > 0) this.ctx.qps += (1 / bruto - this.ctx.qps) * 0.05;
+    this.resolucaoDinamica(bruto);
+    this.sondar(bruto);
     let dt = Math.min(0.05, bruto);
     const dev = this.ctx.dev;
     if (dev) {

@@ -92,8 +92,9 @@ export const EMISSIVO_VEU = 0x1a0d33;
  * no chão (`chao`, em m acima do pé do véu) e subindo bem acima delas, com o alto e as pontas esgarçados.
  * O ponto do véu é a face leste, a que o peregrino vê chegando do Vale.
  *
- * O material é opaco: transparente, o fundo vaza pela névoa (o céu aparece através dela). Só fica transparente ao se
- * desfazer (`desfazendoVeu`, em `Mundo`).
+ * O material é opaco e só fica transparente ao se desfazer (`desfazendoVeu`, em `Mundo`). Com 88% de opacidade o céu
+ * aparecia através dela: a mistura é feita em luz linear, e 12% de um céu claro sobre uma névoa quase preta, depois
+ * de passar para sRGB, clareiam bem mais do que o número sugere (ver "Transparência" no DEVELOPER.md).
  */
 export function construirVeu(chao: (dx: number, dz: number) => number) {
   const m = new Modelo();

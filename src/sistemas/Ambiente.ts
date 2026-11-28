@@ -5,6 +5,10 @@ import { construirCeu } from '../mundo/Cenario';
 import type { Contexto } from '../jogo/Contexto';
 import type { IdArea } from '../mundo/Area';
 import { Parte } from './Sistema';
+import { alcanceDoChao } from '../mundo/aberto/Chunks';
+
+/** A névoa fecha antes da borda do chão do ermo (que encolhe com a distância de visão da tela de Gráficos). */
+const limiteDaNevoa = () => alcanceDoChao() * 0.9;
 
 /** As áreas fechadas (fora do mapa): só aparecem com o peregrino dentro delas. */
 const INTERIORES: IdArea[] = ['cripta', 'meiodia', 'palacio', 'navio'];
@@ -64,7 +68,7 @@ export class SistemaAmbiente extends Parte {
     const n = (x: number, y: number) => x + (y - x) * t;
     fog.color.lerpColors(a.nevoa, b.nevoa, t);
     fog.near = n(a.perto, b.perto);
-    fog.far = n(a.longe, b.longe);
+    fog.far = Math.min(n(a.longe, b.longe), limiteDaNevoa());
     this.hemi.color.lerpColors(a.hemi, b.hemi, t);
     this.hemi.groundColor.lerpColors(a.chao, b.chao, t);
     this.hemi.intensity = n(a.hemiI, b.hemiI);
@@ -136,7 +140,7 @@ export class SistemaAmbiente extends Parte {
     const ceu = (this.ceu.material as THREE.ShaderMaterial).uniforms;
     fog.color.setHex(a.nevoa.cor);
     fog.near = a.nevoa.perto;
-    fog.far = a.nevoa.longe;
+    fog.far = Math.min(a.nevoa.longe, limiteDaNevoa());
     this.hemi.color.setHex(a.hemi.ceu);
     this.hemi.groundColor.setHex(a.hemi.chao);
     this.hemi.intensity = a.hemi.forca;

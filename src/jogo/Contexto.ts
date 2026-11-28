@@ -30,6 +30,7 @@ import { Barco } from '../entidades/Barco';
 import { Peregrino } from '../entidades/Peregrino';
 import { Pomba } from '../entidades/Pomba';
 import { Preferencias } from '../core/Preferencias';
+import { ResolucaoDinamica } from '../core/ResolucaoDinamica';
 import type { OpcoesDev } from '../dev/tipos';
 import type { ModuloRegiao } from '../regioes/Modulo';
 import type { Sistema } from '../sistemas/Sistema';
@@ -106,6 +107,8 @@ export class Contexto {
   /** Os acontecimentos do jogo, para quem quiser ouvir (ver `MapaDeEventos`). */
   readonly eventos = new Eventos();
   readonly prefs = new Preferencias();
+  /** A resolução dinâmica (a escala sobre a resolução da tela de Gráficos). */
+  readonly resolucao = new ResolucaoDinamica();
   /** Quadros por segundo (média suave), mostrados na aba Gráficos. */
   qps = 60;
   readonly relogio = new THREE.Clock();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { aleatorio } from '../../core/Ruido';
 import { materialVoxel } from '../../voxel/Malha';
+import { QUALIDADE } from '../../config/qualidade';
 import { carregarVox, geometriaVox, reduzirVox } from '../../voxel/Vox';
 import type { Povoamento } from '../../fauna/Fauna';
 import type { IdEspecie } from '../../fauna/Especies';
@@ -12,11 +13,14 @@ import type { Bioma, TerrenoMundo } from './TerrenoMundo';
 
 /** Lado (m) das células do recheio, carregadas e descartadas inteiras. */
 const CELULA = 48;
-/** Até onde (m) se veem as árvores e as pedras grandes. */
-const RAIO_LONGE = 250;
-/** Até onde (m) se vê o miúdo (capim, flores, pedrinhas) e as árvores fazem sombra. */
-const RAIO_MEIO = 80;
-/** Até onde (m) as árvores vão com todos os voxels (daí até RAIO_LONGE, com voxels maiores). */
+/** Até onde (m) se veem as árvores e as pedras grandes (com a distância de visão longa). */
+const LONGE = 250;
+/** Até onde (m) se vê o miúdo (capim, flores, pedrinhas) e as árvores fazem sombra (idem). */
+const MEIO = 80;
+/** Os dois, com a distância de visão da tela de Gráficos (nunca abaixo de 60 m para o miúdo). */
+const raioLonge = () => LONGE * QUALIDADE.alcance;
+const raioMeio = () => Math.max(60, MEIO * QUALIDADE.alcance);
+/** Até onde (m) as árvores vão com todos os voxels (daí até o raio de longe, com voxels maiores). */
 const RAIO_PERTO = 36;
 /** Uma árvore a cada tantos metros, no máximo (a grade de sorteio). */
 const PASSO = 4;
@@ -237,6 +241,14 @@ export class Recheio {
     }
   }
 
+  /** A distância de visão ou a densidade mudou: refaz as células (são sorteadas sempre do mesmo jeito). */
+  reconfigurar() {
+    this.celulas.clear();
+    this.fila = [];
+    this.ultimo.set(Infinity, Infinity);
+    this.sujo = true;
+  }
+
   /** Revê as células em volta de (x, z), monta as que faltam (dentro do orçamento) e redesenha as instâncias. */
   atualizar(dt: number, x: number, z: number) {
     if (!this.pronto) return;
@@ -265,15 +277,15 @@ export class Recheio {
   private rever(x: number, z: number) {
     for (const [k, c] of this.celulas) {
       c.dist = this.distCelula(c.ix, c.iz, x, z);
-      if (c.dist > RAIO_LONGE * 1.2) this.celulas.delete(k);
+      if (c.dist > raioLonge() * 1.2) this.celulas.delete(k);
     }
     this.fila = [];
-    const a = Math.ceil(RAIO_LONGE / CELULA);
+    const a = Math.ceil(raioLonge() / CELULA);
     const cx = Math.floor(x / CELULA), cz = Math.floor(z / CELULA);
     for (let ix = cx - a; ix <= cx + a; ix++)
       for (let iz = cz - a; iz <= cz + a; iz++) {
         const d = this.distCelula(ix, iz, x, z);
-        if (d > RAIO_LONGE || this.celulas.has(chave(ix, iz))) continue;
+        if (d > raioLonge() || this.celulas.has(chave(ix, iz))) continue;
         const x0 = ix * CELULA, z0 = iz * CELULA;
         // célula toda dentro de uma região: a vegetação é a dela
         if (this.terreno.dentroDeRegiao(x0, z0, x0 + CELULA, z0 + CELULA)) continue;
@@ -301,6 +313,8 @@ export class Recheio {
         const tipo = receita(t.bioma(x, z), r, h, dEstrada, t.costa(x, z));
         if (!tipo) continue;
         const ficha = FICHAS[tipo];
+        // o miúdo rareia com a densidade da tela de Gráficos (por um sorteio à parte: o resto da célula não muda)
+        if (!ficha.grande && !ficha.tronco && QUALIDADE.densidade < 1 && (hash(Math.floor(x * 7), Math.floor(z * 7)) % 1000) / 1000 >= QUALIDADE.densidade) continue;
         if (ficha.grande) {
           // árvore e pedra grande só em chão quase plano, e longe da estrada
           if (dEstrada < 4 && tipo !== 'cipreste' && tipo !== 'marco') continue;
@@ -329,8 +343,9 @@ export class Recheio {
       for (const [id, l] of c.pecas) {
         const v = this.variantes[id];
         // perto: tudo com todos os voxels; no meio, os que têm versão de longe vão com ela (com sombra); longe, só os grandes
-        if (c.dist < RAIO_PERTO || (c.dist < RAIO_MEIO && !v.meio)) perto[id].push(l);
-        else if (c.dist < RAIO_MEIO && v.meio) meio[id].push(l);
+        const raioMeio_ = raioMeio();
+        if (c.dist < RAIO_PERTO || (c.dist < raioMeio_ && !v.meio)) perto[id].push(l);
+        else if (c.dist < raioMeio_ && v.meio) meio[id].push(l);
         else if (v.longe) longe[id].push(l);
       }
     }
