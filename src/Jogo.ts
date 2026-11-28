@@ -123,6 +123,7 @@ export class Jogo {
       this.ctx.ermoDoMundo?.recheio.reconfigurar();
       if (this.ctx.area) this.ctx.ambiente.aplicarAmbiente();
     }
+    this.ctx.resolucao.reiniciar();
     this.ctx.renderer.setPixelRatio(g.resolucao);
     this.ctx.renderer.setSize(innerWidth, innerHeight);
     const ligadas = g.sombras !== 'desligadas';
@@ -257,10 +258,22 @@ export class Jogo {
   }
 
   /** Um quadro: o tempo, os menus e a pausa, as cenas da agenda, o jogo (se começou), as câmeras e o desenho. */
+  /** Mede o quadro para a resolução dinâmica e, se ela mudou, refaz o tamanho do render. */
+  private resolucaoDinamica(intervalo: number) {
+    const g = this.ctx.prefs.graficos;
+    if (g.dinamica === 'desligada') return;
+    const escala = this.ctx.resolucao.medir(intervalo, Number(g.dinamica));
+    if (escala === null) return;
+    this.ctx.renderer.setPixelRatio(g.resolucao * escala);
+    this.ctx.renderer.setSize(innerWidth, innerHeight);
+    this.ctx.efeitos.tamanho(innerWidth, innerHeight);
+  }
+
   private quadro() {
     const ctx = this.ctx;
     const bruto = this.ctx.relogio.getDelta();
     if (bruto > 0) this.ctx.qps += (1 / bruto - this.ctx.qps) * 0.05;
+    this.resolucaoDinamica(bruto);
     let dt = Math.min(0.05, bruto);
     const dev = this.ctx.dev;
     if (dev) {

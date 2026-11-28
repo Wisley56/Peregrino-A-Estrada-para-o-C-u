@@ -27,6 +27,7 @@ export type Predefinicao = 'baixa' | 'media' | 'alta' | 'ultra' | 'personalizada
 export type Distancia = 'curta' | 'media' | 'longa';
 /** Quanto miúdo (capim, flores, pedrinhas) nasce no ermo. */
 export type Densidade = 'baixa' | 'media' | 'alta';
+export type Dinamica = 'desligada' | '60' | '30';
 
 /** O que a tela de Gráficos ajusta. */
 export interface ConfigGraficos {
@@ -45,9 +46,11 @@ export interface ConfigGraficos {
   distancia: Distancia;
   /** Densidade do miúdo do ermo. */
   densidade: Densidade;
+  /** Resolução dinâmica (src/core/ResolucaoDinamica.ts): desligada ou o alvo de quadros por segundo. Fora das predefinições. */
+  dinamica: Dinamica;
 }
 
-type Ajustes = Omit<ConfigGraficos, 'predefinicao'>;
+type Ajustes = Omit<ConfigGraficos, 'predefinicao' | 'dinamica'>;
 
 export const PREDEFINICOES: Record<Exclude<Predefinicao, 'personalizada'>, Ajustes> = {
   baixa: { resolucao: 0.75, sombras: 'simples', serrilhado: 'fxaa', brilho: false, oclusao: false, cinema: false, distancia: 'curta', densidade: 'baixa' },
@@ -57,7 +60,7 @@ export const PREDEFINICOES: Record<Exclude<Predefinicao, 'personalizada'>, Ajust
 };
 
 /** Média: perto do custo do render antigo, mas já com antisserrilhado, brilho e cor de cinema. */
-export const GRAFICOS_PADRAO: ConfigGraficos = { predefinicao: 'media', ...PREDEFINICOES.media };
+export const GRAFICOS_PADRAO: ConfigGraficos = { predefinicao: 'media', ...PREDEFINICOES.media, dinamica: '60' };
 
 /** Qual predefinição bate com estes ajustes (ou "personalizada"). */
 export function predefinicaoDe(c: Ajustes): Predefinicao {
@@ -125,7 +128,7 @@ export class Preferencias {
       distancia: um(g.distancia, ['curta', 'media', 'longa'] as const, (g.predefinicao && g.predefinicao !== 'personalizada' ? PREDEFINICOES[g.predefinicao] : p).distancia),
       densidade: um(g.densidade, ['baixa', 'media', 'alta'] as const, (g.predefinicao && g.predefinicao !== 'personalizada' ? PREDEFINICOES[g.predefinicao] : p).densidade),
     };
-    this.graficos = { predefinicao: predefinicaoDe(ajustes), ...ajustes };
+    this.graficos = { predefinicao: predefinicaoDe(ajustes), ...ajustes, dinamica: um(g.dinamica, ['desligada', '60', '30'] as const, p.dinamica) };
   }
 
   salvar() {

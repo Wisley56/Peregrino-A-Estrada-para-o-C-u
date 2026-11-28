@@ -24,6 +24,8 @@ export interface AcoesConfig {
   graficos(): void;
   /** Quadros por segundo agora (para o jogador ver o custo de cada ajuste). */
   qps(): number;
+  /** A fração da resolução escolhida em uso agora (menor que 1 com a resolução dinâmica baixando). */
+  escala(): number;
   /** A janela fechou. */
   fechou?(): void;
 }
@@ -41,6 +43,8 @@ interface Opcao<K extends keyof ConfigGraficos> {
 const OPCOES: Opcao<keyof ConfigGraficos>[] = [
   { chave: 'resolucao', rotulo: 'Resolução', ajuda: 'Mais pixels deixam tudo mais nítido, mas pesam mais.',
     valores: [[0.75, '75%'], [1, '100%'], [1.5, '150%'], [2, '200%']] },
+  { chave: 'dinamica', rotulo: 'Resolução dinâmica', ajuda: 'Baixa a resolução (até 60% dela) quando o jogo não alcança o alvo, e a devolve quando sobra folga. Não muda com a predefinição.',
+    valores: [['desligada', 'Desligada'], ['60', 'Alvo 60 qps'], ['30', 'Alvo 30 qps']] },
   { chave: 'sombras', rotulo: 'Sombras', ajuda: 'Detalhadas usam um mapa de sombra 4 vezes maior.',
     valores: [['desligadas', 'Sem'], ['simples', 'Simples'], ['suaves', 'Suaves'], ['detalhadas', 'Detalhadas']] },
   { chave: 'serrilhado', rotulo: 'Antisserrilhado', ajuda: 'Suaviza as bordas dos blocos. MSAA é o mais limpo; FXAA, o mais leve.',
@@ -198,7 +202,7 @@ export class Configuracoes {
       }
       if (b.dataset.pre) {
         const p = b.dataset.pre as Exclude<Predefinicao, 'personalizada'>;
-        return this.mudarGraficos({ predefinicao: p, ...PREDEFINICOES[p] });
+        return this.mudarGraficos({ ...this.prefs.graficos, predefinicao: p, ...PREDEFINICOES[p] });
       }
       if (b.dataset.chave) {
         const op = OPCOES.find((o) => o.chave === b.dataset.chave)!;
@@ -297,7 +301,8 @@ export class Configuracoes {
 
   private mostrarQps() {
     if (this.aba !== 'graficos') return;
-    const q = Math.round(this.acoes.qps());
-    this.raiz.querySelector('.qps')!.textContent = q ? `Agora: ${q} quadros por segundo${q < 40 ? ' · tente uma predefinição mais leve' : ''}` : '';
+    const q = Math.round(this.acoes.qps()), e = this.acoes.escala();
+    const res = e < 1 ? ` · resolução dinâmica em ${Math.round(e * 100)}%` : '';
+    this.raiz.querySelector('.qps')!.textContent = q ? `Agora: ${q} quadros por segundo${res}${q < 40 ? ' · tente uma predefinição mais leve' : ''}` : '';
   }
 }

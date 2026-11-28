@@ -15,6 +15,7 @@ export class SistemaMenus extends Parte {
   readonly config = new Configuracoes(this.ctx.prefs, {
     graficos: () => this.acoes.graficos(),
     qps: () => this.ctx.qps,
+    escala: () => this.ctx.resolucao.escala,
     fechou: () => {
       if (this.pausa.aberta) this.pausa.focar();
     },

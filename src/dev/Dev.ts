@@ -525,7 +525,7 @@ class PainelDev {
     const r = g.renderer.info.render;
     const m = g.renderer.info.memory;
     this.overlay.textContent = [
-      `${i.qps.toFixed(0)} qps · ${r.calls} draw calls · ${(r.triangles / 1000).toFixed(0)}k triângulos por quadro · ${m.geometries} geometrias · ${m.textures} texturas`,
+      `${i.qps.toFixed(0)} qps · resolução ${g.renderer.getPixelRatio().toFixed(2)}× · ${r.calls} draw calls · ${(r.triangles / 1000).toFixed(0)}k triângulos por quadro · ${m.geometries} geometrias · ${m.textures} texturas`,
       `área ${i.area} · pos ${fmt(p)} · rumo ${g.peregrino.rumo.toFixed(2)}`,
       `câmera guinada ${i.guinada.toFixed(2)} · arfagem ${i.arfagem.toFixed(2)} · mira ${fmt(i.mira)}`,
       `ação ${g.peregrino.acao} · chão ${g.peregrino.noChao ? 'sim' : 'não'} · travado ${i.travado ?? '—'}`,
