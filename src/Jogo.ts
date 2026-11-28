@@ -3,7 +3,7 @@ import { CameraTerceira } from './core/Camera';
 import { Entrada, travarPonteiro } from './core/Entrada';
 import { visualDe } from './core/Aparencia';
 import { iniciarRetratos } from './dialogo/Retratos';
-import { Criacao } from './ui/Criacao';
+import { Criador } from './ui/criacao/Criador';
 import { rotularTeclas, trocarRotulosDaTela } from './ui/Rotulos';
 import type { OpcoesDev } from './dev/tipos';
 import { Contexto } from './jogo/Contexto';
@@ -220,10 +220,14 @@ export class Jogo {
     this.ctx.entrada.permitirTrava = false;
     document.getElementById('hud')!.style.visibility = 'hidden';
     this.ctx.hud.escurecer(false);
-    new Criacao(
-      this.ctx.estado.identidade,
-      (id, idade) => this.ctx.peregrino.vestir(visualDe(id, idade)),
-      (id) => {
+    this.ctx.cameras.entrarCriacao();
+    new Criador(this.ctx.estado.identidade, {
+      renderer: this.ctx.renderer,
+      vestir: (id, idade) => this.ctx.peregrino.vestir(visualDe(id, idade)),
+      enquadrar: (e) => this.ctx.cameras.enquadrarCriacao(e),
+      zoom: (f) => this.ctx.cameras.zoomCriacao(f),
+      andar: (sim) => (this.ctx.peregrino.previaAndando = sim),
+      confirmar: (id) => {
         this.ctx.estado.identidade = id;
         this.ctx.estado.salvar();
         this.ctx.regioes.vestirPeregrino();
@@ -234,8 +238,8 @@ export class Jogo {
         this.ctx.camera.guinada = 0;
         this.comecar();
       },
-      () => this.voltarAoTitulo(),
-    );
+      voltar: () => this.voltarAoTitulo(),
+    });
   }
 
   /** Chamado ao voltar da criação: a tela inicial reaparece. Definido em main.ts. */

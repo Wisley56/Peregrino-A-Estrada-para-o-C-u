@@ -9,7 +9,7 @@
 import { B, type Controle } from '../core/Controle';
 
 const FOCAVEIS = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
-type Seta = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
+export type Seta = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 const VETOR: Record<Seta, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
 /** Espera antes de repetir a seta segurada, e o intervalo das repetições (s). */
@@ -102,6 +102,16 @@ export class NavegacaoControle {
     prox.click();
     focar(prox);
   }
+}
+
+/** Anda o foco para o alvo mais próximo na direção da seta, como o controle faz (a criação usa no teclado também). */
+export function moverFoco(seta: Seta) {
+  const alvos = focaveis();
+  if (!alvos.length) return;
+  const foco = focoValido();
+  if (!foco) return focar(primeiro(alvos));
+  const proximo = maisPerto(foco, alvos, seta);
+  if (proximo) focar(proximo);
 }
 
 function direcao(c: Controle): Seta | null {

@@ -81,6 +81,8 @@ export class Peregrino {
   noChao = true;
   rumo = 0; // ângulo para onde olha (0 = +z)
   velocidadeHoriz = 0;
+  /** A criação mostra o passo sem o peregrino sair do lugar. */
+  previaAndando = false;
   acao: Acao = 'livre';
   /** No carinho: bicho grande (cavalo, boi…) é afagado de pé; o pequeno, agachado. */
   carinhoAlto = false;
@@ -459,11 +461,13 @@ export class Peregrino {
   }
 
   private animar(dt: number) {
-    const andando = this.velocidadeHoriz > 0.2 && this.noChao;
+    // na prévia da criação ele anda sem sair do lugar
+    const vh = this.previaAndando ? 2.8 : this.velocidadeHoriz;
+    const andando = vh > 0.2 && this.noChao;
     // o passo acompanha o chão percorrido; a amplitude entra e sai aos poucos
-    const alvoPasso = andando ? Math.min(1, this.velocidadeHoriz / 5) : 0;
+    const alvoPasso = andando ? Math.min(1, vh / 5) : 0;
     this.passoK += (alvoPasso - this.passoK) * Math.min(1, dt * (alvoPasso > this.passoK ? 8 : 6));
-    if (this.passoK > 0.02) this.fase += dt * Math.max(this.velocidadeHoriz, 1.2) * 2.3;
+    if (this.passoK > 0.02) this.fase += dt * Math.max(vh, 1.2) * 2.3;
     this.respira += dt;
     const balanco = this.passoK * (this.visual.idade === 'idoso' ? 0.7 : 1);
     const s = Math.sin(this.fase);

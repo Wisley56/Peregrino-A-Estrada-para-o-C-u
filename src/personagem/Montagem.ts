@@ -103,3 +103,25 @@ export function montarPeregrino(v: Visual): Montado {
   const naCabeca = pecasVestidas(v).find((p) => p.encaixe === 'cabeca');
   return { m, malhas, grades, molaChapeu: !!naCabeca?.def.mola, cajado: malhaCajado() };
 }
+
+/** O boneco montado de pé, sem animação (as miniaturas da criação). */
+export function bonecoParado(r: Montado, partes: Parte[] = PARTES): THREE.Group {
+  const { m, malhas } = r;
+  const raiz = new THREE.Group();
+  const quadril = (m.perna.coxa + m.perna.canela) * F;
+  const por = (parte: Parte, x: number, y: number) => {
+    const malha = malhas[parte];
+    if (!malha || !partes.includes(parte)) return;
+    malha.position.set(x, y, 0);
+    raiz.add(malha);
+  };
+  for (const [l, s] of [['E', -1], ['D', 1]] as const) {
+    por(`coxa${l}`, s * m.pernaX * F, quadril);
+    por(`canela${l}`, s * m.pernaX * F, quadril - m.perna.coxa * F);
+    por(`braco${l}`, s * m.bracoX * F, quadril + m.bracoY * F);
+  }
+  por('tronco', 0, quadril);
+  por('cabeca', 0, quadril + m.tronco.h * F);
+  por('chapeu', 0, quadril + (m.tronco.h + m.cabeca.h) * F);
+  return raiz;
+}
