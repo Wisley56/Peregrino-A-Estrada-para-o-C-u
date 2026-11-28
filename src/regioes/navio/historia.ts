@@ -117,7 +117,11 @@ export class HistoriaDoNavio extends Parte implements ModuloRegiao {
       }
     }
     // o dia raiou: o navio corre para a praia e encalha (At 27,39-41)
-    if (tem('navio_pao') && !tem('naufragio_encalhou') && !this.ctx.hud.dialogoAberto && !this.ctx.transitando) return this.ctx.historias.naufragio.encalhar();
+    if (tem('navio_pao') && !tem('naufragio_encalhou') && !this.ctx.hud.dialogoAberto && !this.ctx.transitando) {
+      // o naufrágio carrega antes (a cada quadro até chegar); então o navio encalha
+      if (this.ctx.carga.carregado('naufragio')) return this.ctx.historias.naufragio.encalhar();
+      return void this.ctx.carga.garantir('naufragio');
+    }
     // caiu no mar: os marinheiros jogam um cabo e o puxam de volta
     if (per.nadando && !this.ctx.transitando) {
       this.noMarHa += dt;

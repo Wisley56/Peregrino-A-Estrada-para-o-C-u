@@ -11,20 +11,21 @@ import { identidadePadrao, visualDe } from '../core/Aparencia';
 import { Efeitos } from '../fx/Efeitos';
 import { Hud } from '../ui/Hud';
 import { Dialogos } from '../dialogo/Dialogos';
-import { Mundo } from '../mundo/Mundo';
-import { Cripta } from '../mundo/Cripta';
-import { Area } from '../mundo/Area';
+import type { Mundo } from '../mundo/Mundo';
+import type { Cripta } from '../mundo/Cripta';
+import type { Area, IdArea } from '../mundo/Area';
 import { Ermo } from '../mundo/aberto/MundoAberto';
 import { TerrenoMundo } from '../mundo/aberto/TerrenoMundo';
-import { Deserto } from '../mundo/Deserto';
-import { PocoMeioDia } from '../mundo/PocoMeioDia';
-import { Cidade } from '../mundo/Cidade';
-import { BahiaAlta, BahiaBaixa } from '../mundo/Bahia';
-import { Creta } from '../mundo/Creta';
-import { Tempestade } from '../mundo/Tempestade';
-import { Naufragio } from '../mundo/Naufragio';
-import { Malta } from '../mundo/Malta';
-import { Banquete } from '../mundo/Banquete';
+import type { MundoLeve } from '../mundo/aberto/MundoLeve';
+import type { Deserto } from '../mundo/Deserto';
+import type { PocoMeioDia } from '../mundo/PocoMeioDia';
+import type { Cidade } from '../mundo/Cidade';
+import type { BahiaAlta, BahiaBaixa } from '../mundo/Bahia';
+import type { Creta } from '../mundo/Creta';
+import type { Tempestade } from '../mundo/Tempestade';
+import type { Naufragio } from '../mundo/Naufragio';
+import type { Malta } from '../mundo/Malta';
+import type { Banquete } from '../mundo/Banquete';
 import { Barco } from '../entidades/Barco';
 import { Peregrino } from '../entidades/Peregrino';
 import { Pomba } from '../entidades/Pomba';
@@ -48,14 +49,21 @@ import { SistemaFauna } from '../sistemas/Fauna';
 import { SistemaMenus } from '../sistemas/Menus';
 import { SistemaControle } from '../sistemas/Controle';
 import { SistemaCameras } from '../sistemas/Cameras';
-import { HistoriaDoVale } from '../regioes/vale/historia';
-import { HistoriaDoDeserto } from '../regioes/deserto/historia';
-import { HistoriaDaCidade } from '../regioes/cidade/historia';
-import { HistoriaDaBahia } from '../regioes/bahia/historia';
-import { HistoriaDeCreta } from '../regioes/creta/historia';
-import { HistoriaDoNavio } from '../regioes/navio/historia';
-import { HistoriaDoNaufragio } from '../regioes/naufragio/historia';
-import { HistoriaDeMalta } from '../regioes/malta/historia';
+import { Carga, PACOTES, type IdPacote } from '../regioes/Carga';
+import type { HistoriaDoVale } from '../regioes/vale/historia';
+import type { HistoriaDoDeserto } from '../regioes/deserto/historia';
+import type { HistoriaDaCidade } from '../regioes/cidade/historia';
+import type { HistoriaDaBahia } from '../regioes/bahia/historia';
+import type { HistoriaDeCreta } from '../regioes/creta/historia';
+import type { HistoriaDoNavio } from '../regioes/navio/historia';
+import type { HistoriaDoNaufragio } from '../regioes/naufragio/historia';
+import type { HistoriaDeMalta } from '../regioes/malta/historia';
+
+/** A história de cada região, por pacote. */
+export interface Historias {
+  vale: HistoriaDoVale; deserto: HistoriaDoDeserto; cidade: HistoriaDaCidade; bahia: HistoriaDaBahia;
+  creta: HistoriaDeCreta; navio: HistoriaDoNavio; naufragio: HistoriaDoNaufragio; malta: HistoriaDeMalta;
+}
 
 /** O que o `Jogo` faz quando um sistema pede (a tela de Gráficos mudou; o jogador saiu para o título). */
 export interface AcoesDoJogo {
@@ -85,10 +93,10 @@ export class Contexto {
     descobriu: (p) => this.estado.pontos.has(p),
   });
   readonly som = new Som();
-  readonly mundo = new Mundo();
-  cripta!: Cripta;
-  /** Área onde o peregrino está agora. */
-  area: Area = this.mundo;
+  /** As regiões sob demanda: o que está carregado, o que carregar e o que liberar (`src/regioes/Carga.ts`). */
+  readonly carga: Carga = new Carga(this);
+  /** Área onde o peregrino está agora (definida na largada, em `posicionarNoCheckpoint`). */
+  area!: Area;
   readonly peregrino = new Peregrino(visualDe(identidadePadrao()));
   /** Opções do painel de desenvolvedor (`src/dev`). Só existe no modo dev; em produção fica sempre null. */
   dev: OpcoesDev | null = null;
@@ -103,36 +111,33 @@ export class Contexto {
   readonly relogio = new THREE.Clock();
   /** O barco do peregrino (o saveiro pequeno que ele mesmo conduz pelo mar). */
   readonly barco = new Barco();
-  /** O Mar da Tempestade, primeira parte: a costa sul de Creta, em Bons Portos (At 27,8). */
-  readonly creta = new Creta();
-  readonly navio = new Tempestade();
-  readonly naufragio = new Naufragio({ lutaComecou: () => this.historias.naufragio.lutaDaIraComecou() });
-  readonly malta = new Malta();
-  readonly cidade = new Cidade();
-  /** As Ruas da Bahia: a Cidade Baixa (com Itapagipe) e a Cidade Alta, ligadas pelo Elevador Lacerda. */
-  readonly bahiaBaixa = new BahiaBaixa();
-  readonly bahiaAlta = new BahiaAlta({
-    lutaComecou: () => this.historias.bahia.lutaDoLargoComecou(),
-    socorrido: (n) => this.historias.bahia.enfermoDoLargoSocorrido(n),
-    petrificou: () => this.historias.bahia.enfermoDoLargoPetrificou(),
-  });
-  /** O Salão do Banquete, dentro do palácio: a arena da Gula. Os pobres da cidade vêm com o peregrino. */
-  readonly banquete = new Banquete(
-    {
-      lutaComecou: () => this.historias.cidade.lutaBanqueteComecou(),
-      banqueteServido: (primeira) => this.historias.cidade.banqueteServido(primeira),
-      travessaCaiu: (restantes) => this.historias.cidade.travessaCaiu(restantes),
-    },
-    (() => {
-      const def = (id: string) => this.cidade.pobres.find((p) => p.id === id)!.npc.def;
-      return { tomas: def('tomas'), rita: def('rita'), beppo: def('beppo'), leproso: this.cidade.leprosoCurado.def };
-    })(),
-  );
-  readonly meiodia = new PocoMeioDia({ lutaComecou: () => this.historias.deserto.lutaMeioDiaComecou() });
-  readonly deserto = new Deserto({
-    sussurro: (t) => this.historias.deserto.aoSussurro(t),
-    miragemDesfeita: (porCiencia) => this.historias.deserto.aoDesfazerMiragem(porCiencia),
-  });
+
+  // As áreas das regiões. Cada uma só existe com o pacote da região carregado: quem as usa é a própria região, ou
+  // um sistema que já sabe que ela está carregada (a área atual, o checkpoint). Ver `Carga.exigir`.
+  get mundo() { return this.carga.exigir('vale') as Mundo; }
+  get cripta() { return this.carga.exigir('cripta') as Cripta; }
+  set cripta(c: Cripta) { this.carga.registrar(c); }
+  get deserto() { return this.carga.exigir('deserto') as Deserto; }
+  get meiodia() { return this.carga.exigir('meiodia') as PocoMeioDia; }
+  get cidade() { return this.carga.exigir('cidade') as Cidade; }
+  /** O Salão do Banquete, dentro do palácio: a arena da Gula. */
+  get banquete() { return this.carga.exigir('palacio') as Banquete; }
+  get bahiaBaixa() { return this.carga.exigir('bahiabaixa') as BahiaBaixa; }
+  get bahiaAlta() { return this.carga.exigir('bahiaalta') as BahiaAlta; }
+  get creta() { return this.carga.exigir('creta') as Creta; }
+  get navio() { return this.carga.exigir('navio') as Tempestade; }
+  get naufragio() { return this.carga.exigir('naufragio') as Naufragio; }
+  get malta() { return this.carga.exigir('malta') as Malta; }
+
+  /** A posição `<área>.<marco>` do mundo leve (as chegadas, o início do Vale, os lugares dos pontos de viagem). */
+  marco(chave: string): THREE.Vector3 {
+    const m = this.mundoLeve.marcos[chave];
+    if (!m) throw new Error(`mundo leve: sem o marco ${chave}`);
+    return new THREE.Vector3(...m);
+  }
+
+  /** O que se sabe das regiões sem construí-las (o chão assado e os marcos): chega no começo de `Jogo.carregar`. */
+  mundoLeve!: MundoLeve;
   /** O chão do mundo inteiro (as regiões e a terra entre elas). */
   terrenoDoMundo: TerrenoMundo | null = null;
   get terrenoMundo() {
@@ -143,7 +148,7 @@ export class Contexto {
   /** A terra de ligação e o mar aberto, e a física de todo o mundo aberto. */
   get ermo() {
     if (!this.ermoDoMundo) {
-      this.ermoDoMundo = new Ermo(this.terrenoMundo, new Map(this.regioes.regioesAbertas().map((a) => [a.id, a])));
+      this.ermoDoMundo = new Ermo(this.terrenoMundo, (id: IdArea) => this.carga.area(id) ?? null, this.mundoLeve.carimbos);
       this.cena.add(this.ermoDoMundo.grupo);
     }
     return this.ermoDoMundo;
@@ -186,13 +191,15 @@ export class Contexto {
   readonly menus: SistemaMenus;
   readonly controle: SistemaControle;
   readonly cameras: SistemaCameras;
-  /** A história de cada região (`src/regioes/<id>/historia.ts`). */
-  readonly historias: {
-    vale: HistoriaDoVale; deserto: HistoriaDoDeserto; cidade: HistoriaDaCidade; bahia: HistoriaDaBahia;
-    creta: HistoriaDeCreta; navio: HistoriaDoNavio; naufragio: HistoriaDoNaufragio; malta: HistoriaDeMalta;
-  };
-  /** As mesmas, na ordem em que o jogo as consulta. */
-  readonly modulos: ModuloRegiao[];
+  /**
+   * A história de cada região carregada (`src/regioes/<id>/historia.ts`). Pedir a de uma região que não está
+   * carregada é erro: para chamar outra região (o embarque em Creta leva ao navio), use `carga.garantir` antes.
+   */
+  readonly historias = Object.defineProperties({}, Object.fromEntries((Object.keys(PACOTES) as IdPacote[]).map((p) => [p, {
+    get: () => this.carga.modulo(p) ?? (() => { throw new Error(`a história de ${p} não está carregada`); })(),
+  }]))) as Historias;
+  /** As das regiões carregadas, na ordem em que o jogo as consulta (a carga as mantém). */
+  readonly modulos: ModuloRegiao[] = [];
   /** Os sistemas com o que fazer numa queda ou na volta ao título. */
   readonly sistemas: Sistema[];
 
@@ -220,15 +227,8 @@ export class Contexto {
     this.menus = new SistemaMenus(this, acoes);
     this.controle = new SistemaControle(this);
     this.cameras = new SistemaCameras(this);
-    this.historias = {
-      vale: new HistoriaDoVale(this), deserto: new HistoriaDoDeserto(this), cidade: new HistoriaDaCidade(this),
-      bahia: new HistoriaDaBahia(this), creta: new HistoriaDeCreta(this), navio: new HistoriaDoNavio(this),
-      naufragio: new HistoriaDoNaufragio(this), malta: new HistoriaDeMalta(this),
-    };
-    const h = this.historias;
-    this.modulos = [h.vale, h.deserto, h.cidade, h.bahia, h.creta, h.navio, h.naufragio, h.malta];
     this.sistemas = [this.oracao, this.dons, this.combate];
-    this.cena.add(this.mundo.grupo, this.deserto.grupo, this.meiodia.grupo, this.cidade.grupo, this.banquete.grupo, this.bahiaBaixa.grupo, this.bahiaAlta.grupo, this.creta.grupo, this.navio.grupo, this.naufragio.grupo, this.malta.grupo, this.peregrino.raiz, this.pomba.raiz);
+    this.cena.add(this.peregrino.raiz, this.pomba.raiz);
     this.graca.coluna.visible = false;
     this.cena.add(this.graca.coluna, this.combate.flashLuz);
   }

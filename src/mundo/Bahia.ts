@@ -18,11 +18,8 @@ import type { Alvo, Area } from './Area';
 import { malhaDeColunas } from './Terreno';
 import type { FonteMapa } from '../ui/Minimapa';
 import { escurecer } from './PocoMeioDia';
-import {
-  CORES_CASARIO, CATEDRAL, IGREJA_BONFIM, IGREJA_ROSARIO, IGREJA_SAO_FRANCISCO, Juntador, ROT, armazem, canoa, casaAbandonada, mantimentos, casario, chafariz, coqueiro, esteira, muroDeFitas,
-  conventoSantoAntonio, cruzeiroDePedra, elevadorLacerda, gradilDeFitas, igreja, mercadoModelo,
-  mesaComGuardaSol, palafita, palmeiraImperial, pinguela, poste, saveiro, type Frente,
-} from './BahiaModelos';
+import { CORES_CASARIO, CATEDRAL, IGREJA_BONFIM, IGREJA_ROSARIO, IGREJA_SAO_FRANCISCO, Juntador, ROT, armazem, canoa, casaAbandonada, mantimentos, casario, chafariz, esteira, muroDeFitas, conventoSantoAntonio, cruzeiroDePedra, elevadorLacerda, gradilDeFitas, igreja, mercadoModelo, mesaComGuardaSol, palafita, palmeiraImperial, pinguela, poste, saveiro, type Frente } from './BahiaModelos';
+import { coqueiro } from './Vegetacao';
 import { NIVEL_MAR, ORIGENS } from './aberto/Geografia';
 
 /**

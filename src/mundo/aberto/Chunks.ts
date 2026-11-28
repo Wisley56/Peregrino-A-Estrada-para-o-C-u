@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { construirLadrilho, geometriaDe, N, type MalhaCrua } from './Ladrilho';
+import type { CarimboCru } from './Assado';
 import { Obra } from './Obra';
 import type { TerrenoMundo } from './TerrenoMundo';
 
@@ -58,8 +59,8 @@ export class Chunks {
   /** Quantos ladrilhos foram feitos e quanto tempo levou (para o painel de desenvolvimento). */
   readonly medida = { feitos: 0, ms: 0 };
 
-  constructor(private readonly terreno: TerrenoMundo) {
-    this.obra = new Obra(terreno);
+  constructor(private readonly terreno: TerrenoMundo, assados: CarimboCru[]) {
+    this.obra = new Obra(terreno, assados);
   }
 
   get total() {

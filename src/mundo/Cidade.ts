@@ -14,10 +14,8 @@ import { construirCruzeiro, construirPlaca } from './Cenario';
 import { malhaDeColunas } from './Terreno';
 import type { FonteMapa } from '../ui/Minimapa';
 import { escurecer } from './PocoMeioDia';
-import {
-  barraca, casa, casebre, cipreste, fonte, isca, oliveira, palacio, pilhaPedras, saoDamiao, tocaLobo,
-  type Frente, type TipoIsca,
-} from './CidadeModelos';
+import { barraca, casa, casebre, fonte, isca, palacio, pilhaPedras, saoDamiao, tocaLobo, type Frente, type TipoIsca } from './CidadeModelos';
+import { cipreste, oliveira } from './Vegetacao';
 import { ORIGENS } from './aberto/Geografia';
 
 /**

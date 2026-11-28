@@ -103,47 +103,6 @@ export function casa(semente: number, largura: number, profundidade: number, fre
   return malha;
 }
 
-/** Oliveira: tronco retorcido e oco, copa larga verde-prateada, com azeitonas. */
-export function oliveira(semente: number) {
-  const rnd = aleatorio(semente);
-  const m = new Modelo();
-  const casca = v(0x6a5a4a, 0.08);
-  let x = 0, z = 0;
-  for (let y = 0; y < 9; y++) {
-    x += Math.round((rnd() - 0.5) * 1.4);
-    z += Math.round((rnd() - 0.5) * 1.4);
-    m.caixa(x - 1, y, z - 1, 3, 1, 3, casca);
-    if (y < 3) m.ponto(x, y, z, null); // o oco do tronco velho
-  }
-  for (let g = 0; g < 4; g++) {
-    const a = rnd() * Math.PI * 2;
-    for (let t = 1; t < 5; t++) m.ponto(x + Math.round(Math.cos(a) * t), 9 + Math.floor(t / 2), z + Math.round(Math.sin(a) * t), 0x5a4a3a);
-  }
-  const folha = [0x8a9a62, 0x7a8c58, 0x9aa874, 0x6e8050];
-  for (let i = -7; i <= 7; i++)
-    for (let k = -7; k <= 7; k++)
-      for (let y = 9; y <= 15; y++) {
-        const e = (i * i + k * k) / 46 + ((y - 12) * (y - 12)) / 9 + (rnd() - 0.5) * 0.35;
-        if (e < 1) m.ponto(x + i, y, z + k, rnd() < 0.04 ? 0x3a3a2a : folha[Math.floor(rnd() * 4)]);
-      }
-  return m.malha(0.2, [x + 0.5, 0, z + 0.5]);
-}
-
-/** Cipreste: alto, estreito e escuro, como os das estradas da Úmbria. */
-export function cipreste(semente: number) {
-  const rnd = aleatorio(semente);
-  const m = new Modelo();
-  const alt = 26 + Math.floor(rnd() * 8);
-  m.caixa(0, 0, 0, 1, 3, 1, 0x4a3a2a);
-  for (let y = 2; y < alt; y++) {
-    const r = Math.max(0, Math.round(Math.sin((y / alt) * Math.PI) * 2.6 - (y > alt * 0.7 ? 0.6 : 0)));
-    for (let i = -r; i <= r; i++)
-      for (let k = -r; k <= r; k++)
-        if (i * i + k * k <= r * r + 1) m.ponto(i, y, k, variar(rnd() < 0.5 ? 0x2e4a2a : 0x26402a, i, y, k, 0.06));
-  }
-  return m.malha(0.2, [0.5, 0, 0.5]);
-}
-
 /** Fonte da praça: tanque octogonal, coluna e taça, tudo dourado pelos ricos. A água corre. */
 export function fonte() {
   const m = new Modelo();

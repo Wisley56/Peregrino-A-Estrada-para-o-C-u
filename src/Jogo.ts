@@ -7,6 +7,8 @@ import { Criacao } from './ui/Criacao';
 import { rotularTeclas, trocarRotulosDaTela } from './ui/Rotulos';
 import type { OpcoesDev } from './dev/tipos';
 import { Contexto } from './jogo/Contexto';
+import { carregarMundoLeve } from './mundo/aberto/MundoLeve';
+import urlMundoLeve from './mundo/aberto/mundo-leve.bin?url';
 
 /**
  * O orquestrador: cria o renderizador e o `Contexto` (os serviços, as áreas, os sistemas e a história de cada região),
@@ -94,6 +96,11 @@ export class Jogo {
     return this.ctx.ermo;
   }
 
+  /** Onde começa a peregrinação (o início do Vale). */
+  inicio(): [number, number, number] {
+    return this.ctx.marco('vale.inicio').toArray() as [number, number, number];
+  }
+
   lugarDoPonto(id: string) {
     return this.ctx.viagem.lugarDoPonto(id);
   }
@@ -135,10 +142,12 @@ export class Jogo {
   /** Carrega o mundo "limpo" (fundo da tela inicial). O progresso entra depois, em `iniciarSlot`. */
   async carregar() {
     const ctx = this.ctx;
-    await Promise.all(ctx.modulos.map((m) => m.carregar?.()));
-    await ctx.fauna.povoarFauna();
-    ctx.estado.checkpoint = ctx.mundo.inicio.toArray() as [number, number, number];
-    ctx.regioes.posicionarNoCheckpoint();
+    // o mundo leve e os diálogos (o Ink vem num pedaço à parte) chegam juntos
+    [ctx.mundoLeve] = await Promise.all([carregarMundoLeve(urlMundoLeve), ctx.dialogos.carregar()]);
+    await ctx.fauna.povoarErmo();
+    ctx.estado.checkpoint = this.inicio();
+    await ctx.regioes.irAoCheckpoint();
+    ctx.interacoes.criarInteracoes();
     ctx.renderer.setAnimationLoop(() => this.quadro());
   }
 
@@ -146,14 +155,14 @@ export class Jogo {
    * Abre um espaço de jogo: com save, continua de onde parou; vazio, começa um jogo novo
    * (passando pela criação do personagem).
    */
-  iniciarSlot(slot: number) {
+  async iniciarSlot(slot: number) {
     this.ctx.agenda.limpar();
     const temSave = this.ctx.estado.carregarSlot(slot);
     this.ctx.mapas.minimapa.esquecer('deserto');
     this.ctx.mapas.areaNoMapa = '';
     this.reconstruirMundo();
-    if (!temSave) this.ctx.estado.checkpoint = this.ctx.mundo.inicio.toArray() as [number, number, number];
-    this.ctx.regioes.posicionarNoCheckpoint();
+    if (!temSave) this.ctx.estado.checkpoint = this.inicio();
+    await this.ctx.regioes.irAoCheckpoint();
     if (this.ctx.estado.identidade === null) this.abrirCriacao();
     else this.comecar();
   }
@@ -204,8 +213,9 @@ export class Jogo {
     this.ctx.estado.zerar();
     this.ctx.estado.slot = null;
     this.reconstruirMundo();
-    this.ctx.estado.checkpoint = this.ctx.mundo.inicio.toArray() as [number, number, number];
-    this.ctx.regioes.posicionarNoCheckpoint();
+    this.ctx.estado.checkpoint = this.inicio();
+    // o fundo da tela inicial é o Vale (que fica carregado: é o checkpoint agora)
+    void this.ctx.regioes.irAoCheckpoint();
     this.aoVoltarAoTitulo();
   }
 

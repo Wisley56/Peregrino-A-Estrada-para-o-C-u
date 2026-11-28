@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { QUADRA_MAPA, quadraDoMapa } from '../core/Estado';
 import { REGIOES } from '../historia/Regioes';
-import { Area } from '../mundo/Area';
+import type { IdArea } from '../mundo/Area';
+import { marcoDaArea } from '../mundo/aberto/MundoLeve';
 import { PONTOS_DE_VIAGEM, pontoDeViagem } from '../mundo/aberto/Geografia';
 import { MapaMundi } from '../ui/MapaMundi';
-import type { CapelaRegional } from '../mundo/Capela';
 import { Parte } from './Sistema';
 
 /** O mapa-múndi, a descoberta dos pontos de viagem e a viagem rápida (a do mapa e a dos barcos da história). */
@@ -14,11 +14,9 @@ export class SistemaViagem extends Parte {
   get mapaMundi() {
     return (this.mapaDoMundo ??= new MapaMundi({
       terreno: this.ctx.terrenoMundo,
-      regioes: () => this.ctx.regioes.regioesAbertas().flatMap((a) => {
-        const c = this.ctx.terrenoMundo.carimboDe(a.id);
-        if (!c) return [];
-        const flag = REGIOES[a.id].restauracao;
-        return [{ id: a.id, nome: REGIOES[a.id].nome, x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1, visitada: this.ctx.estado.visitadas.has(a.id), restaurada: !!flag && this.ctx.estado.flags.has(flag) }];
+      regioes: () => this.ctx.terrenoMundo.carimbos.map((c) => {
+        const flag = REGIOES[c.id].restauracao;
+        return { id: c.id, nome: REGIOES[c.id].nome, x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1, visitada: this.ctx.estado.visitadas.has(c.id), restaurada: !!flag && this.ctx.estado.flags.has(flag) };
       }),
       pontos: () => PONTOS_DE_VIAGEM.flatMap((def) => {
         const l = this.ctx.estado.pontos.has(def.id) ? this.lugarDoPonto(def.id) : null;
@@ -27,7 +25,7 @@ export class SistemaViagem extends Parte {
       quadras: () => this.ctx.estado.mapaVisto,
       barco: () => ({ x: this.ctx.barco.pos.x, z: this.ctx.barco.pos.z }),
       peregrino: () => (this.ctx.regioes.aberto ? { x: this.ctx.peregrino.pos.x, z: this.ctx.peregrino.pos.z, rumo: this.ctx.peregrino.rumo } : null),
-      ondeEsta: () => (this.ctx.regioes.aberto ? `Você está em: ${REGIOES[this.ctx.regioes.areaDaRegiao().id].nome}` : `Você está em: ${REGIOES[this.ctx.area.id].nome} (um lugar à parte, fora do mapa)`),
+      ondeEsta: () => (this.ctx.regioes.aberto ? `Você está em: ${REGIOES[this.ctx.regioes.idDaRegiao()].nome}` : `Você está em: ${REGIOES[this.ctx.area.id].nome} (um lugar à parte, fora do mapa)`),
       estrela: () => {
         if (this.ctx.estado.nivel('conselho') < 2) return null;
         const r = this.ctx.mapas.rumoDoCaminho();
@@ -61,23 +59,22 @@ export class SistemaViagem extends Parte {
    * Onde cada ponto de viagem fica no chão e para onde o peregrino olha ao chegar. As capelas: diante da porta, de
    * frente para ela; os cais: no lugar de embarcar.
    */
-  lugarDoPonto(id: string): { area: Area; pos: THREE.Vector3; rumo: number } | null {
+  lugarDoPonto(id: string): { area: IdArea; pos: THREE.Vector3; rumo: number } | null {
     const def = pontoDeViagem(id);
     if (!def) return null;
     if (!def.lugar) {
       // as capelinhas e os cruzeiros de beira de estrada: diante deles, de frente para a imagem
       const b = this.ctx.ermo.recheio.beiras.find((q) => q.def.id === id);
-      return b ? { area: this.ctx.ermo, pos: b.diante.clone(), rumo: b.rumoDiante } : null;
+      return b ? { area: 'ermo', pos: b.diante.clone(), rumo: b.rumoDiante } : null;
     }
     const { marco, desvio = [0, 0], rumo } = def.lugar;
-    const area = this.ctx.regioes.areaPorId(def.area);
-    // o marco é uma posição que a área expõe com esse nome; "capela" é diante da porta da capela da região
-    const base = marco === 'capela'
-      ? (area as Area & { capela: CapelaRegional }).capela.porta.clone().add(new THREE.Vector3(0, 0, 5))
-      : (area as unknown as Record<string, THREE.Vector3 | undefined>)[marco]?.clone();
-    if (!base) throw new Error(`ponto de viagem ${id}: a área ${def.area} não tem o marco "${marco}"`);
+    // o marco é uma posição que a área expõe com esse nome ("capela": diante da porta da capela da região); sem a
+    // região carregada, a mesma posição assada no mundo leve
+    const viva = this.ctx.carga.area(def.area);
+    const m = viva ? marcoDaArea(viva, marco) : this.ctx.mundoLeve.marcos[`${def.area}.${marco}`];
+    if (!m) throw new Error(`ponto de viagem ${id}: a área ${def.area} não tem o marco "${marco}"`);
     const RUMO = { norte: Math.PI, sul: 0, leste: Math.PI / 2, oeste: -Math.PI / 2 };
-    return { area, pos: base.add(new THREE.Vector3(desvio[0], 0, desvio[1])), rumo: RUMO[rumo] };
+    return { area: def.area, pos: new THREE.Vector3(m[0] + desvio[0], m[1], m[2] + desvio[1]), rumo: RUMO[rumo] };
   }
 
   /**
@@ -135,7 +132,7 @@ export class SistemaViagem extends Parte {
     this.ctx.regioes.trocarArea(lugar.area, lugar.pos, lugar.rumo, () => {
       this.ctx.estado.pontos.add(id);
       this.ctx.estado.salvar();
-      if (this.ctx.regioes.regioesAbertas().includes(lugar.area) && this.ctx.regioes.acordada(lugar.area.id)) this.ctx.regioes.chegouAndando(lugar.area);
+      if (this.ctx.regioes.ehAberta(lugar.area) && this.ctx.regioes.acordada(lugar.area)) this.ctx.regioes.chegouAndando(this.ctx.area);
     });
     return true;
   }

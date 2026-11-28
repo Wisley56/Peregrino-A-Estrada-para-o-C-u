@@ -132,7 +132,7 @@ export class SistemaInteracoes extends Parte implements Sistema {
     const i = !parado && per.acao === 'livre' ? this.interacaoPerto() : null;
     if (i) this.ctx.hud.mostrarDica(typeof i.rotulo === 'function' ? i.rotulo() : i.rotulo);
     else if (sobVerga) this.ctx.hud.mostrarDica('De joelhos, pela porta estreita…');
-    else if (!parado && !per.ajoelhado && this.ctx.area === this.ctx.mundo && per.pos.distanceTo(this.ctx.mundo.jardim.porta) < 2.6)
+    else if (!parado && !per.ajoelhado && this.ctx.area.id === 'vale' && per.pos.distanceTo(this.ctx.mundo.jardim.porta) < 2.6)
       this.ctx.hud.mostrarDica('Segure Z para se ajoelhar e passar pela porta estreita');
     else if (per.acao === 'rezando' && !this.ctx.sacramentos.emConfissao) this.ctx.hud.mostrarDica(this.ctx.oracao.oracaoDobrada() ? 'Rezando (junto à cruz: força em dobro)…' : 'Rezando…');
     else if (!dialogo && this.ctx.estado.energia < AJUSTES.combate.luzCusto) this.ctx.hud.mostrarDica('Pouca energia: pare e segure R para rezar');

@@ -3,8 +3,11 @@ import { REGIOES, cumpre } from '../historia/Regioes';
 import { type Idade, identidadePadrao, visualDe } from '../core/Aparencia';
 import { Npc } from '../entidades/Npc';
 import { Area, IdArea } from '../mundo/Area';
-import { ORIGENS } from '../mundo/aberto/Geografia';
-import { Carimbo, TerrenoMundo } from '../mundo/aberto/TerrenoMundo';
+import { desassar } from '../mundo/aberto/Assado';
+import { REGIOES_ABERTAS } from '../mundo/aberto/MundoLeve';
+import { type Carimbo, TerrenoMundo } from '../mundo/aberto/TerrenoMundo';
+import type { FonteMapa } from '../ui/Minimapa';
+import type { Mundo } from '../mundo/Mundo';
 import { type Sistema, Parte } from './Sistema';
 
 /**
@@ -12,14 +15,19 @@ import { type Sistema, Parte } from './Sistema';
  * até a hora da história delas, o que se vê do mundo aberto, o checkpoint de chegada e a idade do peregrino.
  */
 export class SistemaRegioes extends Parte implements Sistema {
-  /** As regiões ao ar livre, que têm lugar no mapa do mundo (as outras áreas são interiores e cenas à parte). */
+  /** As regiões ao ar livre carregadas agora (as que têm lugar no mapa do mundo; as outras áreas são interiores). */
   regioesAbertas(): Area[] {
-    return [this.ctx.mundo, this.ctx.deserto, this.ctx.cidade, this.ctx.bahiaAlta, this.ctx.bahiaBaixa, this.ctx.creta, this.ctx.naufragio, this.ctx.malta];
+    return REGIOES_ABERTAS.flatMap((id) => this.ctx.carga.area(id) ?? []);
+  }
+
+  /** A área é uma região ao ar livre (carregada ou não)? */
+  ehAberta(id: IdArea) {
+    return (REGIOES_ABERTAS as readonly IdArea[]).includes(id);
   }
 
   /** O peregrino está no mundo aberto (numa região ao ar livre ou no ermo entre elas)? */
   get aberto() {
-    return this.ctx.area === this.ctx.ermoDoMundo || this.regioesAbertas().includes(this.ctx.area);
+    return this.ctx.area === this.ctx.ermoDoMundo || this.ehAberta(this.ctx.area.id);
   }
 
   /**
@@ -30,17 +38,16 @@ export class SistemaRegioes extends Parte implements Sistema {
     return this.aberto ? this.ctx.ermo : this.ctx.area;
   }
 
-  /** A área que dá a cor e o nome da cor na tela: no ermo, a região mais próxima. */
-  areaDaRegiao(): Area {
-    if (this.ctx.area !== this.ctx.ermoDoMundo) return this.ctx.area;
+  /** A área que dá a cor e o nome da cor na tela: no ermo, a região mais próxima (carregada ou não). */
+  idDaRegiao(): IdArea {
+    if (this.ctx.area !== this.ctx.ermoDoMundo) return this.ctx.area.id;
     const p = this.ctx.peregrino.pos, t = this.ctx.terrenoMundo;
-    let melhor = this.ctx.mundo as Area, d = Infinity;
-    for (const a of this.regioesAbertas()) {
-      const c = t.carimboDe(a.id);
-      const dist = c ? t.distancia(c, p.x, p.z) : Infinity;
+    let melhor: IdArea = 'vale', d = Infinity;
+    for (const c of t.carimbos) {
+      const dist = t.distancia(c, p.x, p.z);
       if (dist < d) {
         d = dist;
-        melhor = a;
+        melhor = c.id;
       }
     }
     return melhor;
@@ -59,14 +66,37 @@ export class SistemaRegioes extends Parte implements Sistema {
     const atual = t.carimboDe(this.ctx.area.id);
     const c = t.carimbos.find((k) => t.distancia(k, p.x, p.z) < (k === atual ? 3 : -3)) ?? null;
     if (c !== atual && (c || !atual || t.distancia(atual, p.x, p.z) > 3)) {
-      const nova = c ? this.areaPorId(c.id) : this.ctx.ermo;
-      if (nova !== this.ctx.area) this.entrarEm(nova);
+      // a região ainda não chegou (o peregrino veio rápido demais, ou o computador está lento): espera na borda
+      if (c && !this.ctx.carga.area(c.id)) this.esperarNaBorda(c.id);
+      else {
+        const nova = c ? this.areaPorId(c.id) : this.ctx.ermo;
+        if (nova !== this.ctx.area) this.entrarEm(nova);
+      }
     }
     this.relogioRegiao -= dt;
     if (this.relogioRegiao <= 0) {
       this.relogioRegiao = 0.5;
       this.verRegioes();
     }
+  }
+
+  private esperando = false;
+  /** Segura o peregrino na borda, sob o véu escuro, até a região carregar. */
+  esperarNaBorda(id: IdArea) {
+    if (this.esperando) return;
+    this.esperando = true;
+    this.ctx.transitando = true;
+    this.ctx.hud.escurecer(true);
+    this.ctx.hud.anunciar('O caminho se abre…', 2);
+    const fim = () => {
+      this.esperando = false;
+      this.ctx.transitando = false;
+      this.ctx.hud.escurecer(false);
+    };
+    this.ctx.carga.garantir(id).then(fim, (e) => {
+      console.error(e);
+      fim();
+    });
   }
 
   /** A cada quadro: a região muda sozinha na borda, a área anda e o chão do mundo acompanha o peregrino. */
@@ -89,7 +119,7 @@ export class SistemaRegioes extends Parte implements Sistema {
     this.ctx.ambiente.mistura = { de, para: this.ctx.ambiente.fotoDoAmbiente(), t: 0 };
     this.ctx.ambiente.porAmbiente(de, de, 0);
     this.ctx.ambiente.semSaltoDeCor = true;
-    if (!this.regioesAbertas().includes(nova)) return;
+    if (!this.ehAberta(nova.id)) return;
     if (this.acordada(nova.id)) this.chegouAndando(nova);
     else this.ctx.hud.anunciar(`${REGIOES[nova.id].nome}: a história daqui ainda dorme. Ela espera a hora dela.`, 3.4);
   }
@@ -101,12 +131,18 @@ export class SistemaRegioes extends Parte implements Sistema {
    */
   acordada(id: IdArea) {
     const r = REGIOES[id].acorda;
-    return !r || cumpre(r, { tem: (f) => this.ctx.estado.flags.has(f), venceu: (s) => this.ctx.estado.sombrasVencidas.has(s), veuAberto: this.ctx.mundo.veuAberto });
+    return !r || cumpre(r, { tem: (f) => this.ctx.estado.flags.has(f), venceu: (s) => this.ctx.estado.sombrasVencidas.has(s), veuAberto: this.veuAberto() });
+  }
+
+  /** O véu do oeste foi desfeito (com o Vale liberado, vale a flag, que é marcada junto). */
+  private veuAberto() {
+    const vale = this.ctx.carga.area('vale') as Mundo | undefined;
+    return vale ? vale.veuAberto : this.ctx.estado.flags.has('veu_oeste');
   }
 
   /** A área atual é uma região adormecida. */
   get dormente() {
-    return this.ctx.area !== this.ctx.ermoDoMundo && this.regioesAbertas().includes(this.ctx.area) && !this.acordada(this.ctx.area.id);
+    return this.ctx.area !== this.ctx.ermoDoMundo && this.ehAberta(this.ctx.area.id) && !this.acordada(this.ctx.area.id);
   }
 
   /** Quais regiões dormiam da última vez que se olhou (para só mexer no que mudou). */
@@ -189,19 +225,22 @@ export class SistemaRegioes extends Parte implements Sistema {
       const perto = ab && !!c && t.distancia(c, p.x, p.z) < alcance;
       a.grupo.visible = a === this.ctx.area || perto;
       // a baía é a da Cidade Baixa, e é ela que se vê também do alto da escarpa
-      a.presente?.(a === this.ctx.area || (a === this.ctx.bahiaBaixa && this.ctx.area === this.ctx.bahiaAlta));
+      a.presente?.(a === this.ctx.area || (a.id === 'bahiabaixa' && this.ctx.area.id === 'bahiaalta'));
     }
     this.revisarSono();
     this.ctx.barco.grupo.visible = ab && Math.hypot(this.ctx.barco.pos.x - p.x, this.ctx.barco.pos.z - p.z) < alcance;
     this.ctx.barco.efeitos.visible = this.ctx.barco.grupo.visible;
     if (ab) this.ctx.viagem.descobrirPelaVolta();
     this.ctx.ermo.grupo.visible = ab;
-    const marProprio = this.ctx.area === this.ctx.creta || this.ctx.area === this.ctx.naufragio || this.ctx.area === this.ctx.malta || this.ctx.area === this.ctx.bahiaBaixa || this.ctx.area === this.ctx.bahiaAlta;
+    const marProprio = (['creta', 'naufragio', 'malta', 'bahiabaixa', 'bahiaalta'] as IdArea[]).includes(this.ctx.area.id);
     this.ctx.ermo.mostrarMar(ab && !marProprio);
+    // o que chegou perto carrega, o que ficou longe é liberado
+    this.ctx.carga.revisar();
   }
 
+  /** A área (carregada: é a atual, a do checkpoint, ou uma que acabou de ser garantida). */
   areaPorId(id: IdArea): Area {
-    return id === 'cripta' ? this.ctx.cripta : id === 'deserto' ? this.ctx.deserto : id === 'meiodia' ? this.ctx.meiodia : id === 'cidade' ? this.ctx.cidade : id === 'palacio' ? this.ctx.banquete : id === 'bahiabaixa' ? this.ctx.bahiaBaixa : id === 'bahiaalta' ? this.ctx.bahiaAlta : id === 'creta' ? this.ctx.creta : id === 'navio' ? this.ctx.navio : id === 'naufragio' ? this.ctx.naufragio : id === 'malta' ? this.ctx.malta : id === 'ermo' ? this.ctx.ermo : this.ctx.mundo;
+    return id === 'ermo' ? this.ctx.ermo : this.ctx.carga.exigir(id);
   }
 
   /** Marca a área como visitada (o mapa-múndi a revela). O ermo não conta: dele ficam as quadras pisadas. */
@@ -212,39 +251,60 @@ export class SistemaRegioes extends Parte implements Sistema {
   }
 
   /**
-   * O chão do mundo inteiro: as regiões ao ar livre carimbadas no terreno procedural. A Cidade Alta fica a leste da
-   * beira da escarpa e a Baixa a oeste dela (as duas dividem o mesmo pedaço do mapa).
+   * O chão do mundo inteiro: as regiões ao ar livre carimbadas no terreno procedural. Uma região carregada responde
+   * pelo próprio chão (exato); uma que não está, pelo chão assado do mundo leve (a borda exata e o miolo em 4 m).
    */
   criarTerrenoMundo() {
-    const carimbo = (a: Area, faixa: number, corte: { xMin?: number; xMax?: number } = {}): Carimbo => {
-      const f = a.fonteMapa();
-      return {
-        id: a.id, faixa,
-        x0: Math.max(f.x0, corte.xMin ?? -Infinity), z0: f.z0, x1: Math.min(f.x0 + f.largura, corte.xMax ?? Infinity), z1: f.z0 + f.profundidade,
-        altura: (x, z) => a.altura(x, z),
-        cor: (x, z) => f.cor(x, z),
+    return new TerrenoMundo(this.ctx.mundoLeve.carimbos.map((cru): Carimbo => {
+      const assado = desassar(cru);
+      let viva: { a: Area; f: FonteMapa } | null = null;
+      const regiao = () => {
+        const a = this.ctx.carga.area(cru.id);
+        if (!a) return null;
+        if (viva?.a !== a) viva = { a, f: a.fonteMapa() };
+        return viva;
       };
-    };
-    const beira = ORIGENS.bahiaalta.x - 44;
-    return new TerrenoMundo([
-      carimbo(this.ctx.mundo, 90), carimbo(this.ctx.deserto, 90), carimbo(this.ctx.cidade, 90),
-      // a Alta vem antes: onde as duas se sobrepõem (da beira para o leste) ela manda; ao norte e ao sul dela, a
-      // escarpa continua sendo da Baixa
-      carimbo(this.ctx.bahiaAlta, 80, { xMin: beira }), carimbo(this.ctx.bahiaBaixa, 80),
-      carimbo(this.ctx.creta, 120), carimbo(this.ctx.naufragio, 100), carimbo(this.ctx.malta, 120),
-    ]);
+      return {
+        ...assado,
+        altura: (x, z) => regiao()?.a.altura(x, z) ?? assado.altura(x, z),
+        cor: (x, z) => {
+          const r = regiao();
+          return r ? r.f.cor(x, z) : assado.cor(x, z);
+        },
+      };
+    }));
   }
 
   /** Escurece, troca de área, guarda o lugar de chegada como checkpoint e clareia. */
-  trocarArea(destino: Area, pos: THREE.Vector3, rumo: number, depois?: () => void, manterCarga = false) {
+  trocarArea(para: Area | IdArea, pos: THREE.Vector3, rumo: number, depois?: () => void, manterCarga = false) {
     if (this.ctx.transitando) return;
+    const id = typeof para === 'string' ? para : para.id;
     this.ctx.transitando = true;
     this.ctx.combate.travado = null;
     if (!manterCarga) this.ctx.peregrino.carregar(null);
     for (const m of this.ctx.modulos) m.tirarPeso?.();
     this.ctx.oracao.torpor = 0;
     this.ctx.hud.escurecer(true);
-    this.ctx.agenda.depois(0.8, () => {
+    // a região de destino pode ainda não estar carregada: carrega no escuro (e avisa se demorar)
+    let pronta = false, falhou = false, avisou = false;
+    this.ctx.carga.garantir(id).then(() => (pronta = true), (e) => {
+      console.error(e);
+      falhou = true;
+    });
+    const chegar = () => {
+      if (falhou) {
+        this.ctx.hud.escurecer(false);
+        this.ctx.transitando = false;
+        this.ctx.hud.anunciar('O caminho não se abriu (veja o console).', 3);
+        return;
+      }
+      if (!pronta) {
+        if (!avisou) this.ctx.hud.anunciar('O caminho se abre…', 2);
+        avisou = true;
+        this.ctx.agenda.depois(0.2, chegar);
+        return;
+      }
+      const destino = this.areaPorId(id);
       this.ctx.combate.projeteis.forEach((p) => this.ctx.cena.remove(p.malha));
       this.ctx.combate.projeteis = [];
       this.ctx.barco.aBordo = false;
@@ -267,7 +327,14 @@ export class SistemaRegioes extends Parte implements Sistema {
       this.ctx.hud.escurecer(false);
       this.ctx.transitando = false;
       depois?.();
-    });
+    };
+    this.ctx.agenda.depois(0.8, chegar);
+  }
+
+  /** Garante a região do checkpoint e põe o peregrino lá. */
+  async irAoCheckpoint() {
+    await this.ctx.carga.garantir(this.ctx.estado.checkpointArea);
+    this.posicionarNoCheckpoint();
   }
 
   posicionarNoCheckpoint() {
@@ -276,14 +343,14 @@ export class SistemaRegioes extends Parte implements Sistema {
     this.ctx.ambiente.aplicarAmbiente();
     let [x, y, z] = this.ctx.estado.checkpoint;
     // um checkpoint fora da própria região (as regiões mudaram de lugar no mapa): volta à chegada dela
-    const c = this.regioesAbertas().includes(this.ctx.area) ? this.ctx.terrenoMundo.carimboDe(this.ctx.area.id) : null;
+    const c = this.ehAberta(this.ctx.area.id) ? this.ctx.terrenoMundo.carimboDe(this.ctx.area.id) : null;
     const chegada = (this.ctx.area as Area & { chegada?: THREE.Vector3 }).chegada;
     if (c && chegada && this.ctx.terrenoMundo.distancia(c, x, z) > 0) [x, y, z] = [chegada.x, this.ctx.area.altura(chegada.x, chegada.z), chegada.z];
     this.ctx.peregrino.teleportar(x, y, z);
     this.ctx.peregrino.rumo = Math.PI; // olhando para o norte
     this.ctx.camera.reposicionar();
     this.vestirPeregrino();
-    this.ctx.dons.lamparinaAcesa = this.ctx.estado.flags.has('lamparina') && this.ctx.area === this.ctx.cripta;
+    this.ctx.dons.lamparinaAcesa = this.ctx.estado.flags.has('lamparina') && this.ctx.area.id === 'cripta';
     this.ctx.dons.atualizarLamparina();
     this.ctx.pomba.raiz.position.set(x, y + 3, z);
   }

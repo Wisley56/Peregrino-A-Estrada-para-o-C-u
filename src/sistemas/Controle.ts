@@ -3,6 +3,7 @@ import { PassoFixo } from '../core/PassoFixo';
 import { enfermo } from '../entidades/Enfermos';
 import { Sombra } from '../entidades/Sombra';
 import { AJUSTES } from '../config/ajustes';
+import type { Mundo } from '../mundo/Mundo';
 import { type Sistema, Parte } from './Sistema';
 
 /** O controle do peregrino: a câmera pelo mouse e pelo controle, o movimento, o pulo, os ataques, a oração e o F. */
@@ -69,9 +70,10 @@ export class SistemaControle extends Parte implements Sistema {
     const desejo = this.ctx.camera.frente().multiplyScalar(iy).add(this.ctx.camera.direita().multiplyScalar(ix));
     if (desejo.lengthSq() > 1) desejo.normalize();
     // de joelhos (Z segurado): fazer-se pequeno. Debaixo da verga da porta estreita ninguém se levanta.
-    const sobVerga = this.ctx.area === this.ctx.mundo && this.ctx.mundo.jardim.tetoBaixo(per.pos.x, per.pos.z);
+    const sobVerga = this.ctx.area.id === 'vale' && this.ctx.mundo.jardim.tetoBaixo(per.pos.x, per.pos.z);
     per.ajoelhado = sobVerga || (!parado && per.noChao && !per.carregando && e.segurando('KeyZ'));
-    this.ctx.mundo.pequeno = per.ajoelhado;
+    const vale = this.ctx.carga.area('vale') as Mundo | undefined;
+    if (vale) vale.pequeno = per.ajoelhado;
     const correndo = e.segurando('ShiftLeft', 'ShiftRight') && !this.ctx.combate.travado && !per.ajoelhado;
     // o ouro da Gula e a pedra no ombro pesam: mais devagar e com menos pulo
     const carga = this.pesoEfetivo();

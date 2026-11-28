@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "fauna": "node tools/fauna-veloren.mjs",
     "icone": "node tools/gerar-icone.mjs",
+    "assar": "node tools/assar.mjs",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -3,6 +3,8 @@ import { Cripta } from '../../mundo/Cripta';
 import { IdArea } from '../../mundo/Area';
 import { CAPELA } from '../../mundo/Terreno';
 import { Sombra } from '../../entidades/Sombra';
+import { Npc } from '../../entidades/Npc';
+import { liberarMemoria } from '../Carga';
 import { MARCA, type Interacao } from '../../sistemas/Interacoes';
 import type { ModuloRegiao, BarraDoChefe } from '../Modulo';
 import { Parte } from '../../sistemas/Sistema';
@@ -18,7 +20,7 @@ export class HistoriaDoVale extends Parte implements ModuloRegiao {
 
   async carregar() {
     await this.ctx.mundo.povoar(this.ctx.estado.sombrasVencidas);
-    this.montarCripta();
+    this.reiniciar();
   }
 
   reiniciar() {
@@ -31,7 +33,13 @@ export class HistoriaDoVale extends Parte implements ModuloRegiao {
 
   /** (Re)cria a cripta a partir do progresso atual. */
   montarCripta() {
-    if (this.ctx.cripta) this.ctx.cena.remove(this.ctx.cripta.grupo);
+    // a cripta de antes sai de cena e devolve a memória (o que só ela usava)
+    const velha = this.ctx.carga.area('cripta');
+    if (velha) {
+      this.ctx.cena.remove(velha.grupo);
+      Npc.descartarDe(velha.grupo);
+      liberarMemoria([velha.grupo], this.ctx.cena);
+    }
     this.ctx.cripta = new Cripta(this.ctx.estado.sombrasVencidas, this.ctx.estado.flags, {
       portaoAberto: () => this.portaoDaCriptaAberto(),
       braseiroAceso: (n) => this.braseiroAceso(n),

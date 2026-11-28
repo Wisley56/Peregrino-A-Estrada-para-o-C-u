@@ -294,7 +294,7 @@ export class SistemaCombate extends Parte implements Sistema {
           else if (r === 'atordoado') this.ctx.hud.anunciar('Atordoado! Golpeie agora!', 1.4);
           else if (r === 'bloqueado') {
             this.ctx.som.bloqueio();
-            if (this.avisoCouraca <= 0 && this.ctx.area === this.ctx.meiodia) this.ctx.hud.anunciar(s.mensagemBloqueio, 1.4);
+            if (this.avisoCouraca <= 0 && this.ctx.area.id === 'meiodia') this.ctx.hud.anunciar(s.mensagemBloqueio, 1.4);
             this.avisoCouraca = 3;
           }
           p.vida = 0;

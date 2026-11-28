@@ -13,6 +13,7 @@ import { Area } from './Area';
 import { CapelaRegional, ESTILO_VALE } from './Capela';
 import type { FonteMapa } from '../ui/Minimapa';
 import { escurecer } from './PocoMeioDia';
+import { folhas } from './Vegetacao';
 
 interface Circulo { x: number; z: number; r: number }
 /** `baixa`: só os pequenos passam (a porta estreita do jardim de Agostinho, para quem vai de joelhos). */
@@ -52,18 +53,6 @@ function pegada(g: THREE.BufferGeometry) {
     }
   pegadas.set(g, lista);
   return lista;
-}
-
-export function folhas(base: number, variacao: number) {
-  const c = new THREE.Color(base);
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  // poucos tons (em manchas largas) para o greedy meshing conseguir juntar faces
-  const tons = [-1, 0, 1].map((n) => new THREE.Color().setHSL(hsl.h + n * 0.015, hsl.s, hsl.l + n * variacao));
-  return (x: number, y: number, z: number) => {
-    const n = Math.sin(x * 0.9 + y * 0.5 + z * 0.7) * 0.6 + Math.sin(x * 0.35 - z * 0.45 + y * 0.8) * 0.6;
-    return tons[n < -0.35 ? 0 : n > 0.35 ? 2 : 1];
-  };
 }
 
 /** Padre da capela do Vale: batina preta e estola roxa (a cor da penitência), breviário na mão. */

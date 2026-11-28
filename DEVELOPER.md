@@ -32,9 +32,13 @@ npm run fauna      # baixa do Veloren os .vox dos bichos e regenera src/fauna/es
 npm run lint       # ESLint (typescript-eslint recomendado)
 npm test           # testes unitários (Vitest); npm run test:watch fica observando
 npm run test:fumaca # teste de fumaça (Playwright): abre cada região com ?teste= e confere que o jogo anda
+npm run assar      # refaz src/mundo/aberto/mundo-leve.bin (o chão das regiões), ao mudar o chão de uma região
 ```
 
-O `dist/` é um site estático e pode ser publicado em qualquer hospedagem de arquivos.
+O `dist/` é um site estático e pode ser publicado em qualquer hospedagem de arquivos. O build sai em pedaços
+(`manualChunks` no `vite.config.ts`): o do jogo (~350 KB, ~115 KB comprimido), o three.js, o Ink com o roteiro
+(baixado por `Dialogos.carregar`, junto com o mundo leve) e um por pacote de região. Código que o ermo usa não pode
+importar de uma região, senão ela vai para o pedaço do jogo (por isso a vegetação comum fica em `Vegetacao.ts`).
 
 Parâmetros de URL para testes:
 
@@ -52,7 +56,12 @@ O protótipo 2D anterior (Phaser) continua em `../jogo`, como referência de sis
 - **Fumaça (Playwright, `testes/fumaca/`):** sobe o Vite na porta 5190 (o `?teste=` só existe no modo dev),
   abre cada área, aplica uma a uma as etapas de progresso do modo dev (do começo a Malta), confere que todo ponto
   de viagem tem lugar de chegada, e falha se o tempo do jogo parar, se o WebGL cair ou se houver erro no console. Localmente usa o
-  Edge instalado; na CI, o Chromium. Não é teste de jogabilidade: serve para pegar quebras grosseiras.
+  Edge instalado; na CI, o Chromium. Não é teste de jogabilidade: serve para pegar quebras grosseiras. Também
+  confere que o mundo leve (`mundo-leve.bin`) está em dia com as regiões: se falhar, rode `npm run assar`.
+- **Memória (`testes/fumaca/memoria.spec.ts`):** dá duas voltas iguais pelas regiões (Deserto, Bahia, Malta e de volta
+  ao Vale) e falha se, no fim, ficar outra região carregada além do Vale ou se a segunda volta subir as geometrias
+  ou as texturas do `renderer.info.memory` além de uma folga. A primeira volta é aquecimento: o three.js conta o que
+  já foi desenhado uma vez, e isso depende do caminho.
 - **CI (`.github/workflows/ci.yml`):** a cada push e PR roda typecheck, lint, testes, build e a fumaça.
 
 ### Tempo do jogo
@@ -63,8 +72,7 @@ O protótipo 2D anterior (Phaser) continua em `../jogo`, como referência de sis
   sem passo espera o passo seguinte. O resto do jogo ainda segue o quadro.
 - **Agenda (`src/core/Agenda.ts`):** cenas com atraso usam `this.ctx.agenda.depois(seg, fn)`, nunca `setTimeout`. A
   agenda conta o tempo do jogo: para na pausa, obedece à câmera lenta do modo dev e é limpa ao voltar ao título e
-  ao abrir outro jogo. (Ainda há dois `setTimeout`, em `Deserto.ts` e `Tempestade.ts`: saem quando o conteúdo das regiões
-  passar a ser carregado sob demanda.)
+  ao abrir outro jogo. (Ainda há dois `setTimeout` curtos, em `Deserto.ts` e `Tempestade.ts`, dentro das próprias regiões.)
 
 ## Modo desenvolvedor
 
@@ -128,11 +136,32 @@ As opções de trapaça, a aba aberta e o overlay ficam lembrados em `localStora
   etapa, o chefão (a barra, o que ele sente, o desfecho da vitória), a cor, o rumo do Conselho e o que se desfaz
   numa queda. Os sistemas percorrem `ctx.modulos` e perguntam; todos os ganchos são opcionais. Os que dependem
   da área (`cor`, `chefe`, `rumo`, `oracaoDobrada`) só são chamados quando ela é uma das `areas` do módulo.
-- **Região nova**: a ficha em `src/historia/Regioes.ts`, a pasta `src/regioes/<id>/` com o módulo, e o registro
-  dele em `Contexto` (`historias` e `modulos`). O `Jogo.ts` não muda.
+- **Regiões sob demanda (`src/regioes/Carga.ts`):** o conteúdo das regiões (construções, NPCs, chefões, bichos e o
+  módulo de história) vem em **pacotes**, um por pasta de `src/regioes/`, cada um com as áreas que andam juntas
+  (`PACOTES`: o Vale com a cripta, o Deserto com o poço do meio-dia, a Cidade com o palácio, as duas Bahias, e Creta,
+  o navio, o naufrágio e Malta sozinhos). O `index.ts` do pacote exporta `montar(ctx)`, que constrói as áreas e
+  devolve `{ areas, criarModulo }`; ele é importado com `import()`, então cada pacote é um pedaço à parte do build.
+  - `ctx.carga.garantir(id)` carrega o pacote de uma área (numa fila, um por vez) e resolve quando ele está pronto.
+    `carregar` põe as áreas na cena, cria o módulo, chama `carregar()` ou `reiniciar()` dele (o estado vem das flags),
+    povoa a fauna e refaz as interações.
+  - `revisar()` (a cada meio segundo, por `SistemaRegioes`) carrega o que está a menos de `CARREGAR` (300 m) do
+    peregrino e libera o que passou de `LIBERAR` (500 m). Nunca libera o pacote da área atual, o do checkpoint, um que
+    ainda está chegando, nem durante uma troca de área ou uma luta. O navio vai embora junto com Creta.
+  - Liberar tira os grupos da cena e chama `liberarMemoria`, que faz `dispose` só das geometrias, materiais e
+    texturas que o resto da cena não usa (os modelos compartilhados ficam), e `Npc.descartarDe` esquece os NPCs.
+  - Os getters de área do `Contexto` (`ctx.creta`, `ctx.cidade`…) chamam `carga.exigir` e **lançam erro** se a área
+    não estiver carregada. Código que pode rodar longe da região pergunta antes: `ctx.carga.area(id)` (ou `null`),
+    `SistemaRegioes.ehAberta(id)`, `idDaRegiao()`. Uma cena que leva a outra região chama `garantir` antes
+    (`garantir('navio').then(embarcar)`).
+  - `ctx.historias` e `ctx.modulos` só têm os módulos carregados (os módulos na ordem dos pacotes).
+  - Se o peregrino chega à borda de uma região que ainda não carregou, `SistemaRegioes` segura com o véu e "O caminho
+    se abre…". `trocarArea` aceita a área ou o id e espera o pacote; `irAoCheckpoint` leva ao checkpoint de um save.
+  - Fora da região carregada, o que se precisa dela vem do **mundo leve** (o chão assado e os marcos, `ctx.marco`).
+- **Região nova**: a ficha em `src/historia/Regioes.ts`, a pasta `src/regioes/<id>/` com o módulo e o `index.ts`
+  (`montar`), a entrada em `PACOTES` e o getter em `Contexto` se outros precisarem dela; depois `npm run assar`. O
+  `Jogo.ts` não muda.
 - Ainda há casos de região dentro dos sistemas: o telhado do galinheiro e o balanço do navio na câmera, o jardim
-  do Vale no controle, o saveiro no barco, e as listas de áreas em `SistemaRegioes`. Eles saem quando o conteúdo
-  das regiões passar a ser carregado sob demanda.
+  do Vale no controle e o saveiro no barco. Todos perguntam se a região está carregada antes.
 - Toda região implementa a interface **`Area`** (`src/mundo/Area.ts`): terreno, colisão, pontos de descanso,
   sombras, saídas e `fonteMapa()`, que alimenta o minimapa.
 - Todo chefão implementa **`Chefe`** (`src/entidades/Guardiao.ts`). O jogo só conversa com essa interface:
@@ -175,7 +204,8 @@ src/
   dialogos/  roteiros Ink (.ink): peregrino.ink inclui um arquivo por região
   dialogo/   Dialogos (executa o Ink), Falantes (quem fala e com que estilo), Retratos (rostos da caixa de diálogo)
   mundo/     Area (interface comum), Terreno, Oceano, Mundo (o Vale), Creta (com CretaModelos e NavioModelos), Cripta, Deserto, PocoMeioDia, Cidade (a Cidade Dourada),
-             CidadeModelos (casas, palácio, São Damião, iscas), Capela (capela de região com interior, confessionário
+             CidadeModelos (casas, palácio, São Damião, iscas), Vegetacao (palmeiras, coqueiros, oliveiras, ciprestes,
+             arbustos, marcos e pedregulhos que as regiões e o ermo dividem), Capela (capela de região com interior, confessionário
              e CapelaRegional), Cenario (cruzeiro, céu, entrada da cripta, véu, lamparina)
   mundo/aberto/ o mundo aberto: Geografia (onde fica cada região, estradas, pontos de viagem), TerrenoMundo (chão,
              biomas e estradas de todo o mundo), Chunks/Ladrilho/Obra (o chão do ermo em ladrilhos, feito em workers),
@@ -195,8 +225,8 @@ src/
   jogo/      Contexto (os serviços, as áreas e os sistemas que todos compartilham)
   sistemas/  Sistema (a base), Controle, Combate, Regioes, Ambiente, Interacoes, Conversa, Viagem, Navegacao (o barco),
              Oracao, Graca, Sacramentos, Dons, Mapas, Fauna, Menus, Cameras
-  regioes/   Modulo (a interface ModuloRegiao) e uma pasta por região com a história dela (historia.ts): vale, deserto,
-             cidade, bahia, creta, navio, naufragio, malta
+  regioes/   Modulo (a interface ModuloRegiao), Carga (os pacotes sob demanda) e uma pasta por pacote, com o index.ts
+             (montar) e a história (historia.ts): vale, deserto, cidade, bahia, creta, navio, naufragio, malta
   Jogo.ts    o orquestrador: cria o Contexto e roda os sistemas a cada quadro
 public/assets/veloren/   modelos .vox do Veloren (GPL-3.0)
 docs/FONTES-DE-ASSETS.md sites com assets livres e regras de licença
@@ -747,7 +777,13 @@ antes da hora fica com a história adormecida. Pelo mapa (M) viaja-se aos lugare
   quando o peregrino se afasta 30 m do centro; o antigo fica na tela até o novo chegar). O thread do jogo só põe em
   cena o que chegou (`ORCAMENTO` ms por quadro). As áreas não vão para o worker: cada região vai **assada**
   (`Assado.ts`), com a volta de 1 m da borda exata e o miolo numa grade de 4 m. Se uma região mudar o chão perto da
-  borda depois de assada, os ladrilhos de ligação não veem a mudança. Sem suporte a workers, tudo é feito no thread
+  borda durante o jogo, os ladrilhos de ligação não veem a mudança.
+- **Mundo leve** (`src/mundo/aberto/MundoLeve.ts` e `mundo-leve.bin`): o que se sabe das regiões ao ar livre sem
+  construí-las. É o chão assado de cada uma (o que vai para a obra) e os marcos (`<área>.<marco>`: os lugares dos
+  pontos de viagem, as chegadas e o início do Vale). O arquivo (~240 KB, ~50 KB comprimido) é feito por
+  `npm run assar`, que constrói as regiões no navegador (`src/dev/Assar.ts`, pelo teste
+  `testes/fumaca/mundo-leve.spec.ts`) e grava o resultado; o teste de fumaça falha se ele ficar desatualizado. O jogo
+  o baixa no começo de `Jogo.carregar`. Sem suporte a workers, tudo é feito no thread
   principal. O build precisa de `worker: { format: 'es' }` no `vite.config.ts`.
 - **Ermo** (`src/mundo/aberto/MundoAberto.ts`): a área `ermo` ("O Caminho") é a terra de ligação e o mar aberto
   (os chunks, o `Oceano` do mundo e um anel de mar liso até o horizonte). É também a **física do mundo aberto**:

@@ -3,6 +3,7 @@ import type { FonteMapa } from '../../ui/Minimapa';
 import type { Area, IdArea } from '../Area';
 import { Oceano } from '../Oceano';
 import type { Sombra } from '../../entidades/Sombra';
+import type { CarimboCru } from './Assado';
 import { Chunks } from './Chunks';
 import { NIVEL_MAR } from './Geografia';
 import { Recheio } from './Recheio';
@@ -32,8 +33,9 @@ export class Ermo implements Area {
   private readonly marLonge: THREE.Mesh;
   private readonly centroMapa = new THREE.Vector2();
 
-  constructor(readonly terreno: TerrenoMundo, private readonly regioes: Map<IdArea, Area>) {
-    this.chunks = new Chunks(terreno);
+  /** `regiao`: a área de uma região, se ela estiver carregada (sem ela, vale o chão assado e não há obstáculos). */
+  constructor(readonly terreno: TerrenoMundo, private readonly regiao: (id: IdArea) => Area | null, assados: CarimboCru[]) {
+    this.chunks = new Chunks(terreno, assados);
     this.recheio = new Recheio(terreno);
     const anel = new THREE.RingGeometry(RAIO_ONDAS, 9000, 48, 1);
     anel.rotateX(-Math.PI / 2);
@@ -43,10 +45,10 @@ export class Ermo implements Area {
     this.grupo.add(this.chunks.grupo, this.recheio.grupo, this.marLonge, this.oceano.malha);
   }
 
-  /** A região que manda em (x, z), se houver. */
+  /** A região que manda em (x, z), se houver e estiver carregada. */
   regiaoEm(x: number, z: number): Area | null {
     const c = this.terreno.regiaoEm(x, z);
-    return c ? this.regioes.get(c.id) ?? null : null;
+    return c ? this.regiao(c.id) : null;
   }
 
   altura(x: number, z: number) {

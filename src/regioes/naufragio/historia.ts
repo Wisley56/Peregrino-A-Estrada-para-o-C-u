@@ -205,7 +205,7 @@ export class HistoriaDoNaufragio extends Parte implements ModuloRegiao {
         this.ctx.conversa.interlocutor = paulo;
         this.ctx.dialogos.tocar('naufragio_praia', () => {
           paulo.falando = false;
-          this.ctx.historias.malta.irParaMalta();
+          void this.ctx.carga.garantir('malta').then(() => this.ctx.historias.malta.irParaMalta());
         });
       });
     });

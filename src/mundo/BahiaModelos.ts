@@ -357,35 +357,6 @@ export function saveiro() {
   return m.malha(0.25, [0, 0, 18]);
 }
 
-/** Coqueiro: tronco anelado e um pouco inclinado, palmas caídas e cocos. */
-export function coqueiro(semente: number) {
-  const rnd = aleatorio(semente);
-  const m = new Modelo();
-  const alt = 22 + Math.floor(rnd() * 10);
-  const incl = (rnd() - 0.5) * 0.25, inclZ = (rnd() - 0.5) * 0.25;
-  let x = 0, z = 0;
-  for (let y = 0; y < alt; y++) {
-    const nx = Math.round(incl * y * y * 0.05), nz = Math.round(inclZ * y * y * 0.05);
-    const cor = y % 3 ? 0x8a7a62 : 0x6a5a48;
-    // o tronco é contínuo: quando ele se desloca, a fiada cobre a posição velha e a nova
-    m.caixa(Math.min(x, nx), y, Math.min(z, nz), 2 + Math.abs(nx - x), 1, 2 + Math.abs(nz - z), cor);
-    x = nx;
-    z = nz;
-  }
-  const fol = (k: number) => (k % 2 ? 0x4a8a3a : 0x5a9a42);
-  for (let f = 0; f < 9; f++) {
-    const a = (f / 9) * Math.PI * 2 + rnd() * 0.3;
-    for (let t = 1; t < 13; t++) {
-      const px = x + Math.round(Math.cos(a) * t), pz = z + Math.round(Math.sin(a) * t);
-      const py = alt + 2 - Math.round((t * t) / 18);
-      m.ponto(px, py, pz, fol(t)).ponto(px + 1, py, pz, fol(t + 1));
-    }
-  }
-  m.caixa(x - 1, alt - 1, z - 1, 4, 3, 4, v(0x6a8a3a));
-  m.ponto(x - 1, alt - 2, z, 0x6a4a22).ponto(x + 2, alt - 2, z + 1, 0x7a5a2a).ponto(x, alt - 2, z + 2, 0x6a4a22);
-  return m.malha(0.25, [1, 0, 1]);
-}
-
 /** Palmeira-imperial: o tronco liso e cinza das praças de Salvador, com o capitel verde e palmas no alto. */
 export function palmeiraImperial(semente: number) {
   const rnd = aleatorio(semente);
