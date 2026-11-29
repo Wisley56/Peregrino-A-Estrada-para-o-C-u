@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Visual } from '../personagem/Identidade';
-import { F, alturaQuadril, type Medidas } from '../personagem/Medidas';
+import { F } from '../personagem/Medidas';
 import { montarPeregrino, type Montado } from '../personagem/Montagem';
+import { aplicarCorpo, aplicarMembros, criarJuntas, poseDePasso, vestirJuntas, type Juntas } from '../personagem/Rig';
 import { lamparinaModelo } from '../mundo/Cenario';
 import type { Timoneiro } from './Barco';
 import { AJUSTES } from '../config/ajustes';
@@ -53,16 +54,8 @@ export const DURACAO_CARINHO = 2.2;
 
 export class Peregrino {
   readonly raiz = new THREE.Group();
-  private centro = new THREE.Group();
-  private corpo = new THREE.Group();
-  private pernaE: THREE.Object3D;
-  private joelhoE = new THREE.Group();
-  private joelhoD = new THREE.Group();
-  private pernaD: THREE.Object3D;
-  private bracoE: THREE.Object3D;
-  private bracoD: THREE.Object3D;
-  private tronco: THREE.Object3D;
-  private cabeca: THREE.Object3D;
+  /** As juntas do boneco (src/personagem/Rig.ts). */
+  private j: Juntas = criarJuntas();
   readonly cajado: THREE.Object3D;
   /** O cajado pendurado nas costas, em diagonal (no nado, quando as mãos estão nas braçadas). */
   private cajadoCostas: THREE.Object3D;
@@ -117,28 +110,16 @@ export class Peregrino {
 
   constructor(visual: Visual) {
     this.visual = visual;
-    this.pernaE = new THREE.Group();
-    this.pernaD = new THREE.Group();
-    this.pernaE.add(this.joelhoE);
-    this.pernaD.add(this.joelhoD);
-    this.tronco = new THREE.Group();
-    this.cabeca = new THREE.Group();
-    this.bracoE = new THREE.Group();
-    this.bracoD = new THREE.Group();
     this.cajado = new THREE.Group();
     this.cajado.position.set(0, -6 * S, 0.5 * S);
-    this.bracoD.add(this.cajado);
+    this.j.bracoD.add(this.cajado);
     // nas costas: atravessado do ombro direito ao quadril esquerdo, por fora da capa
     this.cajadoCostas = new THREE.Group();
     this.cajadoCostas.position.set(0, 4.5 * S, -4.2 * S);
     this.cajadoCostas.rotation.set(0, 0, -0.75);
     this.cajadoCostas.visible = false;
-    this.tronco.add(this.cajadoCostas);
-    this.corpo.add(this.pernaE, this.pernaD, this.tronco, this.cabeca, this.bracoE, this.bracoD);
-    this.centro.position.y = 0.85;
-    this.corpo.position.y = -0.85;
-    this.centro.add(this.corpo);
-    this.raiz.add(this.centro);
+    this.j.tronco.add(this.cajadoCostas);
+    this.raiz.add(this.j.centro);
     this.vestir(visual);
   }
 
@@ -147,48 +128,25 @@ export class Peregrino {
   /** O comprimento da coxa (m): quanto o corpo desce ao ajoelhar. */
   private alturaCoxa = 4 * S;
 
-  /** Põe as articulações nas medidas do corpo (altura, ombros, quadril). */
-  private posicionarJuntas(m: Medidas) {
-    const quadril = alturaQuadril(m) * F;
-    this.alturaCoxa = m.perna.coxa * F;
-    this.pernaE.position.set(-m.pernaX * F, quadril, 0);
-    this.pernaD.position.set(m.pernaX * F, quadril, 0);
-    this.joelhoE.position.y = -m.perna.coxa * F;
-    this.joelhoD.position.y = -m.perna.coxa * F;
-    this.tronco.position.set(0, quadril, 0);
-    this.cabeca.position.set(0, quadril + m.tronco.h * F, 0);
-    this.bracoE.position.set(-m.bracoX * F, quadril + m.bracoY * F, 0);
-    this.bracoD.position.set(m.bracoX * F, quadril + m.bracoY * F, 0);
-  }
-
   /** Remonta as peças do boneco com outro visual, sem mexer na pose. */
   vestir(visual: Visual) {
     this.visual = visual;
     const r = montarPeregrino(visual);
     this.montado = r;
-    this.posicionarJuntas(r.m);
-    const trocar = (junta: THREE.Object3D, ...malhas: (THREE.Mesh | null)[]) => {
-      for (const filho of [...junta.children]) {
-        if (filho === this.cajado || filho === this.cajadoCostas || filho === this.lamparina || filho === this.joelhoE || filho === this.joelhoD) continue;
-        if ((filho as THREE.Mesh).isMesh) (filho as THREE.Mesh).geometry.dispose();
-        junta.remove(filho);
-      }
-      for (const m of malhas) if (m) junta.add(m);
-    };
-    const M = r.malhas;
-    trocar(this.pernaE, M.coxaE ?? null);
-    trocar(this.joelhoE, M.canelaE ?? null);
-    trocar(this.pernaD, M.coxaD ?? null);
-    trocar(this.joelhoD, M.canelaD ?? null);
-    trocar(this.tronco, M.tronco ?? null);
-    const chapeu = M.chapeu ?? null;
-    if (chapeu) chapeu.position.set(0, r.m.cabeca.h * F, 0);
-    this.chapeu = r.molaChapeu ? chapeu : null;
-    trocar(this.cabeca, M.cabeca ?? null, chapeu);
-    trocar(this.bracoE, M.bracoE ?? null);
-    trocar(this.bracoD, M.bracoD ?? null);
-    trocar(this.cajado, r.cajado);
-    trocar(this.cajadoCostas, new THREE.Mesh(r.cajado.geometry.clone(), r.cajado.material));
+    this.alturaCoxa = r.m.perna.coxa * F;
+    const manter = new Set<THREE.Object3D>([this.cajado, this.cajadoCostas]);
+    if (this.lamparina) manter.add(this.lamparina);
+    this.chapeu = vestirJuntas(this.j, r, manter).chapeu;
+    for (const filho of [...this.cajado.children]) {
+      (filho as THREE.Mesh).geometry?.dispose();
+      this.cajado.remove(filho);
+    }
+    this.cajado.add(r.cajado);
+    for (const filho of [...this.cajadoCostas.children]) {
+      (filho as THREE.Mesh).geometry?.dispose();
+      this.cajadoCostas.remove(filho);
+    }
+    this.cajadoCostas.add(new THREE.Mesh(r.cajado.geometry.clone(), r.cajado.material));
     this.raiz.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) o.castShadow = true;
     });
@@ -205,7 +163,7 @@ export class Peregrino {
       this.luzLamparina = new THREE.PointLight(0xffd88a, 0, 13, 1.3);
       this.luzLamparina.position.y = 0.15;
       this.lamparina.add(this.luzLamparina);
-      this.bracoE.add(this.lamparina);
+      this.j.bracoE.add(this.lamparina);
     }
     if (this.lamparina) this.lamparina.visible = visivel;
     if (this.luzLamparina) this.luzLamparina.intensity = visivel && acesa ? 9 : 0;
@@ -227,7 +185,7 @@ export class Peregrino {
       m.add(ouro);
       m.castShadow = true;
       this.saco = m;
-      this.corpo.add(m);
+      this.j.corpo.add(m);
     }
     if (!this.saco) return;
     this.saco.visible = n > 0;
@@ -243,14 +201,14 @@ export class Peregrino {
   readonly empurrao = new THREE.Vector3();
 
   carregar(obj: THREE.Object3D | null, lugar: 'ombro' | 'costas' = 'ombro') {
-    if (this.carga) this.corpo.remove(this.carga);
+    if (this.carga) this.j.corpo.remove(this.carga);
     this.carga = obj;
     this.cargaNasCostas = !!obj && lugar === 'costas';
     this.cajado.visible = !this.cargaNasCostas;
     if (obj) {
       if (lugar === 'ombro') obj.position.set(5.2 * S, 18.6 * S, -0.6 * S);
       else obj.position.set(0, 0, 0); // quem vai nas costas já vem posto (Enfermos.nasCostas)
-      this.corpo.add(obj);
+      this.j.corpo.add(obj);
     }
   }
 
@@ -470,7 +428,6 @@ export class Peregrino {
     if (this.passoK > 0.02) this.fase += dt * Math.max(vh, 1.2) * 2.3;
     this.respira += dt;
     const balanco = this.passoK * (this.visual.idade === 'idoso' ? 0.7 : 1);
-    const s = Math.sin(this.fase);
     // curva: o corpo inclina para dentro, proporcional ao giro e à velocidade
     let giro = this.rumo - this.rumoAntes;
     while (giro > Math.PI) giro -= Math.PI * 2;
@@ -488,18 +445,10 @@ export class Peregrino {
     this.posVisual.copy(this.pos);
     this.raiz.rotation.set(0, this.rumo, 0);
 
-    // pose base
-    let pE = s * 0.8 * balanco, pD = -s * 0.8 * balanco;
-    let bE = -s * 0.6 * balanco, bD = s * 0.5 * balanco - 0.15;
-    let bEz = 0.08, bDz = -0.08;
-    let corpoY = Math.abs(Math.cos(this.fase)) * 0.06 * balanco;
+    // pose base: o passo e, parado e livre no chão, o idle (src/personagem/Rig.ts)
     const idoso = this.visual.idade === 'idoso';
-    let corpoRx = idoso ? 0.13 : 0;
-    let cabecaRx = idoso ? -0.12 : 0;
+    let { pE, pD, jE, jD, bE, bD, bEz, bDz, corpoY, corpoRx, corpoRy, cabecaRx, cabecaRy } = poseDePasso(this.fase, balanco, this.respira, idoso, this.acao === 'livre' && this.noChao);
     let cajadoRx = 0.15;
-    // joelho: dobra só para trás; ao andar, dobra um pouco na perna que vai à frente
-    let jE = Math.max(0, s) * 0.7 * balanco, jD = Math.max(0, -s) * 0.7 * balanco;
-
     if (!this.noChao) {
       pE = -0.6;
       pD = 0.3;
@@ -507,26 +456,6 @@ export class Peregrino {
       jD = 0.5;
       bE = -0.9;
       bD = -0.5;
-    }
-    // correndo, o corpo vai à frente; o quadril gira um pouco a cada passo e a cabeça compensa
-    corpoRx += balanco * 0.1;
-    let corpoRy = s * 0.07 * balanco;
-    let cabecaRy = -corpoRy * 0.7;
-    if (this.acao === 'livre' && this.noChao) {
-      // parado: respira (o peito sobe e desce), troca o peso de perna e às vezes olha em volta
-      const parado = 1 - balanco;
-      const r = this.respira;
-      corpoY += Math.sin(r * 1.7) * 0.012 * parado;
-      bE += Math.sin(r * 1.7 - 0.6) * 0.04 * parado;
-      bD += Math.sin(r * 1.7 - 0.9) * 0.025 * parado;
-      const peso = Math.sin(r * 0.37) * parado;
-      pE += Math.max(0, peso) * 0.06;
-      jE += Math.max(0, peso) * 0.12;
-      pD += Math.max(0, -peso) * 0.06;
-      jD += Math.max(0, -peso) * 0.12;
-      corpoY -= Math.abs(peso) * 0.012;
-      const olhada = Math.floor(r / 3.2);
-      cabecaRy += Math.sin(olhada * 7331) * 0.35 * parado * (Math.sin(olhada * 1337) > 0.2 ? 1 : 0);
     }
     if (this.impacto > 0 && this.noChao) {
       const k = Math.sin(Math.min(1, this.impacto) * Math.PI * 0.5);
@@ -691,20 +620,9 @@ export class Peregrino {
         break;
     }
 
-    const suav = Math.min(1, dt * 16);
-    const lerp = (o: THREE.Object3D, eixo: 'x' | 'z', v: number) => (o.rotation[eixo] += (v - o.rotation[eixo]) * suav);
-    lerp(this.pernaE, 'x', pE);
-    lerp(this.pernaD, 'x', pD);
-    lerp(this.joelhoE, 'x', jE);
-    lerp(this.joelhoD, 'x', jD);
-    lerp(this.bracoE, 'x', bE);
-    lerp(this.bracoD, 'x', bD);
-    lerp(this.bracoE, 'z', bEz);
-    lerp(this.bracoD, 'z', bDz);
-    lerp(this.cabeca, 'x', cabecaRx);
-    this.cabeca.rotation.y += (cabecaRy - this.cabeca.rotation.y) * Math.min(1, dt * 5);
-    this.corpo.rotation.y += (corpoRy - this.corpo.rotation.y) * suav;
-    this.centro.rotation.z = this.acao === 'esquiva' ? 0 : -this.inclinaCurva + contrapeso;
+    const pose = { pE, pD, jE, jD, bE, bD, bEz, bDz, corpoY, corpoRx, corpoRy, cabecaRx, cabecaRy };
+    aplicarMembros(this.j, pose, dt);
+    this.j.centro.rotation.z = this.acao === 'esquiva' ? 0 : -this.inclinaCurva + contrapeso;
     // movimento secundário: o cajado acompanha a mão com atraso, o chapéu balança no passo e na queda,
     // a lamparina pende como pêndulo (fica de pé enquanto o braço balança)
     this.cajado.rotation.x = this.molaCajado.passo(cajadoRx, dt);
@@ -712,15 +630,11 @@ export class Peregrino {
       const alvo = -balanco * 0.06 + Math.sin(this.fase * 2) * 0.025 * balanco - Math.max(-6, Math.min(6, subida)) * 0.012;
       this.chapeu.rotation.x = this.molaChapeu.passo(alvo, dt);
     }
-    if (this.lamparina) this.lamparina.rotation.x = this.molaLamparina.passo(-this.bracoE.rotation.x - this.centro.rotation.x, dt);
+    if (this.lamparina) this.lamparina.rotation.x = this.molaLamparina.passo(-this.j.bracoE.rotation.x - this.j.centro.rotation.x, dt);
     if (this.acao === 'esquiva') {
-      this.centro.rotation.x = corpoRx;
-      this.corpo.position.y = -0.85 - 0.3 + 0.3 * Math.cos(Math.min(1, t / 0.45) * Math.PI * 2);
-    } else {
-      if (this.centro.rotation.x > Math.PI) this.centro.rotation.x -= Math.PI * 2;
-      this.centro.rotation.x += (corpoRx - this.centro.rotation.x) * suav;
-      this.corpo.position.y += (-0.85 + corpoY - this.corpo.position.y) * suav;
-    }
+      this.j.centro.rotation.x = corpoRx;
+      this.j.corpo.position.y = -0.85 - 0.3 + 0.3 * Math.cos(Math.min(1, t / 0.45) * Math.PI * 2);
+    } else aplicarCorpo(this.j, pose, dt);
   }
 }
 
