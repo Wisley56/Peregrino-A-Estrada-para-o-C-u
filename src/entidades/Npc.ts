@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { IdFalante } from '../dialogo/Falantes';
 import { registrarRetrato } from '../dialogo/Retratos';
 import { montarNpc, type Humano } from '../personagem/Npcs';
-import { aplicarCorpo, aplicarMembros, poseDePasso } from '../personagem/Rig';
+import { aplicarCorpo, aplicarMembros, poseDePasso, type Pose } from '../personagem/Rig';
 import { montarFigurino, type Figurino } from '../personagem/Figurino';
 import type { Identidade } from '../personagem/tipos';
 import { Gesticulador, type Gesto } from './Gestos';
@@ -156,6 +156,11 @@ export class Npc {
   private velocidade = 1.8;
   private quadro = Math.floor(Math.random() * 4);
   private comSombra = true;
+  /**
+   * Uma pose da cena por cima do passo e dos gestos (impor as mãos, erguer os braços): mexe na pose antes de ela ir
+   * para as juntas. Só no rig novo.
+   */
+  ajustePose: ((pose: Pose, t: number) => void) | null = null;
 
   /** Está na cena (ele e todos os pais visíveis e ligados ao mundo). */
   get visivel() {
@@ -224,6 +229,7 @@ export class Npc {
       const pose = poseDePasso(this.fase, this.passoK * (idoso ? 0.7 : 1), this.t, idoso, !this.andando);
       inclinacao += pose.cabecaRx;
       g = this.gestos.atualizar(dt, pose);
+      this.ajustePose?.(pose, this.t);
       aplicarMembros(j, pose, dt);
       aplicarCorpo(j, pose, dt);
     } else g = this.gestos.atualizar(dt);

@@ -178,6 +178,14 @@ export const CABELOS: DefCabelo[] = [
     },
   },
   {
+    // a testa alta e calva até o alto, com o tufo atrás e o cabelo dos lados e da nuca (a imagem de São Paulo)
+    id: 'calvo_frente', nome: 'Calvo na frente', categoria: 'Raspados', epoca: 'atemporal', sugerido: 'm',
+    pintar(p) {
+      const { h, d } = p.m.cabeca;
+      capa(p, CURTO, 1, tom(p), { filtro: (_x, y, z) => y < h - 3 ? z < d - 4 : z < d / 2 - 1 });
+    },
+  },
+  {
     id: 'degrade', nome: 'Degradê', categoria: 'Raspados', epoca: 'moderno', sugerido: 'm',
     pintar(p) {
       capa(p, CURTO, 0, ralo(p));

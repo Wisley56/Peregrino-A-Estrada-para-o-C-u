@@ -1,5 +1,5 @@
 import { figurinoDoPovo } from '../personagem/Figurino';
-import { montarApostolico } from './Companheiros';
+import { fichaDePaulo, identidadeApostolica } from './Companheiros';
 import type { DefNpc } from './Npc';
 
 /**
@@ -17,12 +17,8 @@ export const PAULO_MALTA: DefNpc = {
   falante: 'paulo',
   no: 'malta_paulo',
   rotulo: 'F: falar com São Paulo',
-  visual: () =>
-    montarApostolico({
-      pele: 0xc89470, sombraPele: 0xa0704e, cabelo: 0x5a3420, penteado: 'calvo_frente', barba: 'longa', corBarba: 0x6a3c22, grisalho: 0.12,
-      tunica: 0xe4dcc8, himacio: 0xa04a2a, clavo: 0x8a3a22, maoDireita: 'nada', maoEsquerda: 'livro',
-      descalco: true, rugas: true, corrente: true,
-    }),
+  santo: true,
+  visual: identidadeApostolica(fichaDePaulo()),
 };
 
 /** Os moradores da praia, que descem com o fogo e os mantos; cada um tira a sua conclusão da víbora (At 28,4-6). */

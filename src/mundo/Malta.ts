@@ -10,6 +10,8 @@ import type { Povoamento } from '../fauna/Fauna';
 import type { FonteMapa } from '../ui/Minimapa';
 import { deitado } from '../entidades/Enfermos';
 import { figurinoDoPovo, montarFigurino, type Figurino } from '../personagem/Figurino';
+import { F } from '../personagem/Medidas';
+import { pontaDaMao } from '../personagem/Npcs';
 import { variar } from '../voxel/Modelo';
 import type { Area } from './Area';
 import { Juntador } from './BahiaModelos';
@@ -291,7 +293,7 @@ export class Malta implements Area {
     // o feixe que Paulo traz na mão e a víbora (escondida até a cena)
     this.feixeDePaulo = feixeDeGravetos(99);
     this.feixeDePaulo.rotation.set(0, Math.PI / 2, 0.3);
-    this.feixeDePaulo.position.set(0, -0.62, 0.42);
+    this.feixeDePaulo.position.copy(this.maoDePaulo());
     this.paulo.humano.bracoD?.add(this.feixeDePaulo);
     this.cobra = vibora();
     this.cobra.visible = false;
@@ -896,24 +898,31 @@ export class Malta implements Area {
     });
     this.luzFogo.intensity = (3 + 6 * k) * (0.9 + Math.sin(this.t * 13) * 0.08);
 
-    // Paulo impondo as mãos sobre o pai de Públio (At 28,8)
-    const bd = this.paulo.humano.bracoD, be = this.paulo.humano.bracoE;
-    if (this.pauloImpondo && bd && be) {
-      const ergue = -1.0 + Math.sin(this.t * 1.4) * 0.05;
-      bd.rotation.x += (ergue - bd.rotation.x) * Math.min(1, dt * 4);
-      be.rotation.x += (ergue - be.rotation.x) * Math.min(1, dt * 4);
-    }
+    // Paulo impondo as mãos sobre o pai de Públio (At 28,8): os dois braços estendidos à frente
+    this.paulo.ajustePose = this.pauloImpondo
+      ? (pose, t) => {
+          pose.bD = pose.bE = -1.0 + Math.sin(t * 1.4) * 0.05;
+          pose.bDz = pose.bEz = 0;
+          pose.cabecaRx += 0.2;
+        }
+      : null;
     // o pai com febre: treme debaixo do cobertor
     if (this.pai.fixo) this.pai.humano.raiz.position.x = Math.sin(this.t * 31) * 0.006;
 
     this.atualizarVibora(dt);
   }
 
+  /** A ponta da mão direita de Paulo, no grupo do braço (onde vai o feixe e onde a víbora se prende). */
+  private maoDePaulo() {
+    const m = this.paulo.humano.m;
+    return m ? pontaDaMao(m).setZ(m.braco.d * F) : new THREE.Vector3(0, -0.66, 0.4);
+  }
+
   private atualizarVibora(dt: number) {
     if (this.faseVibora === 'oculta') return;
     this.tVibora += dt;
     const bd = this.paulo.humano.bracoD;
-    const mao = new THREE.Vector3(0, -0.66, 0.4);
+    const mao = this.maoDePaulo();
     if (bd) bd.localToWorld(mao);
     const c = this.cobra;
     if (this.faseVibora === 'pulando') {
