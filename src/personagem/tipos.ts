@@ -3,12 +3,13 @@
  * boneco. Ver DEVELOPER.md, seção "Personagem".
  */
 export type Genero = 'm' | 'f';
-export type Idade = 'jovem' | 'adulto' | 'idoso';
+/** A criança só existe nos NPCs: o peregrino começa jovem e o jogo o envelhece. */
+export type Idade = 'crianca' | 'jovem' | 'adulto' | 'idoso';
 export type Compleicao = 'magro' | 'medio' | 'forte';
 export type Epoca = 'antigo' | 'moderno' | 'atemporal';
 
-/** Onde uma peça se veste. Cada encaixe leva no máximo uma peça. */
-export type Encaixe = 'tronco' | 'porCima' | 'pernas' | 'pes' | 'cabeca' | 'olhos' | 'orelhas' | 'pescoco' | 'pulsoE' | 'pulsoD' | 'costas';
+/** Onde uma peça se veste. Cada encaixe leva no máximo uma peça. `maoE`/`maoD`: o que a mão segura. */
+export type Encaixe = 'tronco' | 'porCima' | 'pernas' | 'pes' | 'cabeca' | 'olhos' | 'orelhas' | 'pescoco' | 'pulsoE' | 'pulsoD' | 'costas' | 'maoE' | 'maoD';
 
 /** As malhas do boneco, uma por articulação (o chapéu é à parte para balançar). */
 export type Parte = 'coxaE' | 'canelaE' | 'coxaD' | 'canelaD' | 'tronco' | 'cabeca' | 'chapeu' | 'bracoE' | 'bracoD';

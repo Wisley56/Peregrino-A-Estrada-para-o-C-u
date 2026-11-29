@@ -26,6 +26,8 @@ export interface DefPeca extends ItemBase {
   cortaCabelo?: number;
   /** A peça vai na parte `chapeu` e balança no passo (chapéus de aba). */
   mola?: boolean;
+  /** Só para NPCs (auréola, mitra, báculo, os atributos de um santo): fica fora da criação e do sorteio. */
+  soNpc?: boolean;
   pintar(p: Pintura, cores: number[]): void;
 }
 

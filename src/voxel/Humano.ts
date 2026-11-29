@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Modelo, variar } from './Modelo';
 import { TONS_PELE } from '../core/Aparencia';
+import type { Humano } from '../personagem/Npcs';
 
 /** Mesma escala de voxel do peregrino e dos santos. */
 export const ESCALA_HUMANO = 0.085;
@@ -30,23 +31,8 @@ export interface Figurino {
   halo?: boolean;
 }
 
-/** Um humano montado: corpo e cabeça separados, para a cabeça acompanhar quem fala. */
-export interface Humano {
-  raiz: THREE.Group;
-  corpo: THREE.Mesh;
-  /** Grupo no pescoço: girar em Y vira a cabeça. */
-  cabeca: THREE.Group;
-  /** Altura dos olhos em metros (para enquadrar o retrato). */
-  alturaOlhos: number;
-  /**
-   * Braços articulados no ombro (para os gestos), com o que a mão segura. O direito do personagem fica em -x.
-   * Modelos inteiros (os santos com a iconografia fixa) não têm.
-   */
-  bracoD?: THREE.Group;
-  bracoE?: THREE.Group;
-  /** Qual mão está ocupada com um objeto (os gestos de uma mão usam a outra). */
-  maoOcupada?: 'd' | 'e';
-}
+/** O humano montado (o tipo mora em src/personagem/Npcs.ts, com o rig novo). */
+export type { Humano };
 
 const CABELO_GRISALHO = 0xcfcac2;
 const OURO = 0xd9b24a;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { REGIOES, cumpre } from '../historia/Regioes';
 import { type Idade, identidadePadrao, visualDe } from '../core/Aparencia';
-import { Npc } from '../entidades/Npc';
+import { Npc, ehSanto } from '../entidades/Npc';
 import { Area, IdArea } from '../mundo/Area';
 import { desassar } from '../mundo/aberto/Assado';
 import { REGIOES_ABERTAS } from '../mundo/aberto/MundoLeve';
@@ -162,7 +162,7 @@ export class SistemaRegioes extends Parte implements Sistema {
       // enquanto dorme, um santo que a própria região tornar a mostrar (ao se rearrumar) volta a sumir
       const esconder = (vistos: Map<Npc, boolean>) => {
         for (const n of Npc.lista)
-          if (typeof n.def.visual === 'function' && n.raiz.visible && c && t.distancia(c, n.pos.x, n.pos.z) <= 0) {
+          if (ehSanto(n.def) && n.raiz.visible && c && t.distancia(c, n.pos.x, n.pos.z) <= 0) {
             vistos.set(n, true);
             n.raiz.visible = false;
           }

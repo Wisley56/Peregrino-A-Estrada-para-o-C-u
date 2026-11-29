@@ -2,7 +2,7 @@
  * O sorteio da criação: combinações coerentes (uma época por vez, cores das paletas), sem mexer no nome nem no corpo
  * escolhido (masculino ou feminino).
  */
-import { CABELOS, TRACOS, pecasDo, type DefPeca, type Traco } from './catalogo';
+import { CABELOS, TRACOS, pecasDoJogador as pecasDo, type DefPeca, type Traco } from './catalogo';
 import { CORES_CABELO, CORES_OLHOS, CORES_TECIDO, PELES } from './catalogo/cores';
 import { ALTURAS, COMPLEICOES, copiar, normalizar } from './Identidade';
 import type { Encaixe, Epoca, Genero, Identidade } from './tipos';

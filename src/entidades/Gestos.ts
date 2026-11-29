@@ -11,7 +11,8 @@
  * diante do peito (o mesmo sentido para os dois braços; a conversão para cada lado é feita na hora de aplicar).
  */
 import * as THREE from 'three';
-import type { Humano } from '../voxel/Humano';
+import type { Humano } from '../personagem/Npcs';
+import type { Pose as PoseDoRig } from '../personagem/Rig';
 
 export const GESTOS = [
   'sim', 'nao', 'inclinar', 'ceu', 'explicar', 'abencoar', 'acolher', 'triste', 'surpresa', 'rezar', 'pensar', 'peito',
@@ -210,9 +211,10 @@ export class Gesticulador {
 
   /**
    * Avança e aplica a pose. A cabeça recebe só o que o gesto soma (`cabX`, `cabY`, `cabZ` são devolvidos para o
-   * NPC juntar com o olhar dele).
+   * NPC juntar com o olhar dele). No rig novo, o NPC passa a pose do passo (`rig`): o gesto se soma a ela (o
+   * tronco inclina pelo centro, os braços somam ao balanço) e quem aplica é o NPC.
    */
-  atualizar(dt: number): { cabX: number; cabY: number; cabZ: number } {
+  atualizar(dt: number, rig?: PoseDoRig): { cabX: number; cabY: number; cabZ: number } {
     this.t += dt;
     this.fala = Math.max(0, this.fala - dt);
     const p = zero();
@@ -239,6 +241,30 @@ export class Gesticulador {
     }
 
     const h = this.h;
+    // abrir (z > 0) é levar a mão para fora: girar para o lado em que o braço está
+    const abrir = (b: THREE.Object3D, direito: boolean) => Math.sign(b.position.x) || (direito ? -1 : 1);
+    const livreDireito = h.maoOcupada !== 'd';
+    if (rig && h.juntas) {
+      rig.corpoRx += q.troncoX;
+      h.juntas.centro.rotation.z = q.troncoZ;
+      h.raiz.position.z = this.baseRaiz.z + q.recuo;
+      const somar = (direito: boolean, v: [number, number, number]) => {
+        const b = direito ? h.juntas!.bracoD : h.juntas!.bracoE;
+        const z = v[2] * abrir(b, direito);
+        if (direito) {
+          rig.bD += v[0];
+          rig.bDy = (rig.bDy ?? 0) + v[1];
+          rig.bDz += z;
+        } else {
+          rig.bE += v[0];
+          rig.bEy = (rig.bEy ?? 0) + v[1];
+          rig.bEz += z;
+        }
+      };
+      somar(livreDireito, q.livre);
+      somar(!livreDireito, q.outro);
+      return { cabX: q.cabX, cabY: q.cabY, cabZ: q.cabZ };
+    }
     if (this.inteiro) {
       // santos de modelo único: o corpo todo inclina e vira um pouco no lugar da cabeça
       h.raiz.rotation.x = q.troncoX + q.cabX * 0.35;
@@ -250,13 +276,10 @@ export class Gesticulador {
     }
     h.raiz.position.z = this.baseRaiz.z + q.recuo;
     // o braço livre é o da mão sem objeto (com o cajado na direita, gesticula com a esquerda)
-    const livreDireito = h.maoOcupada !== 'd';
     const [bl, bo] = livreDireito ? [h.bracoD, h.bracoE] : [h.bracoE, h.bracoD];
     const [basel, baseo] = livreDireito ? [this.baseD, this.baseE] : [this.baseE, this.baseD];
-    // abrir (z > 0) é girar para -x no braço direito e para +x no esquerdo
-    const abrir = (direito: boolean) => (direito ? -1 : 1);
-    if (bl && basel) bl.rotation.set(basel.x + q.livre[0], basel.y + q.livre[1], basel.z + q.livre[2] * abrir(livreDireito));
-    if (bo && baseo) bo.rotation.set(baseo.x + q.outro[0], baseo.y + q.outro[1], baseo.z + q.outro[2] * abrir(!livreDireito));
+    if (bl && basel) bl.rotation.set(basel.x + q.livre[0], basel.y + q.livre[1], basel.z + q.livre[2] * abrir(bl, livreDireito));
+    if (bo && baseo) bo.rotation.set(baseo.x + q.outro[0], baseo.y + q.outro[1], baseo.z + q.outro[2] * abrir(bo, !livreDireito));
     return this.inteiro ? { cabX: 0, cabY: 0, cabZ: 0 } : { cabX: q.cabX, cabY: q.cabY, cabZ: q.cabZ };
   }
 }

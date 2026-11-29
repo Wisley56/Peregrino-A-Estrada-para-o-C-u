@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CABELOS, PECAS, TRACOS, type Traco } from './catalogo';
 import { corValida } from './cor';
-import { ALTURAS, COMPLEICOES, copiar, identidadePadrao, normalizar, visualDe } from './Identidade';
+import { ALTURAS, COMPLEICOES, copiar, identidadePadrao, visualDe } from './Identidade';
 import { montarPeregrino, pintarParte } from './Montagem';
 import { medidas } from './Medidas';
 import type { Genero, Idade, Identidade } from './tipos';
@@ -41,16 +41,19 @@ describe('Catálogo', () => {
 });
 
 describe('Montagem', { timeout: 60_000 }, () => {
-  it('monta cada peça e cada cabelo sobre os dois corpos, nas três idades', () => {
+  it('monta cada peça e cada cabelo sobre os dois corpos, nas três idades e no corpo de criança (os NPCs)', () => {
     for (const g of GENEROS)
-      for (const idade of IDADES) {
+      for (const idade of [...IDADES, 'crianca'] as Idade[]) {
+        const base = copiar(identidadePadrao(g));
+        base.idade = idade;
         for (const p of PECAS) {
-          const id = copiar(identidadePadrao(g));
+          const id = copiar(base);
+          // sem normalizar: os itens só de NPC (e a mão direita) o normalizar do save tira
           id.pecas[p.encaixe] = { id: p.id, cores: p.cores.map((c) => c.padrao) };
-          conferir(normalizar(id), idade);
+          conferir(id, idade);
         }
         for (const c of CABELOS) {
-          const id = copiar(identidadePadrao(g));
+          const id = copiar(base);
           id.cabelo.id = c.id;
           conferir(id, idade);
         }

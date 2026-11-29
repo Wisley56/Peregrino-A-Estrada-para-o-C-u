@@ -59,7 +59,44 @@ const PERFIS: Record<'m' | 'f', Record<Compleicao, { ombro: number; peito: numbe
   },
 };
 
+/**
+ * A criança (só NPCs): uns 70% da altura de um adulto, pernas e tronco curtos e a cabeça do mesmo tamanho (a de
+ * criança é grande para o corpo, e o rosto e os cabelos foram desenhados para 12³). Sem busto nem barriga; a altura e
+ * a compleição mexem pouco.
+ */
+function medidasDeCrianca(id: Identidade): Medidas {
+  const a = id.corpo.altura;
+  const c = id.corpo.compleicao;
+  const largo = c === 'forte' ? 2 : c === 'magro' ? -2 : 0;
+  const W = 10 + largo, D = 6 + (c === 'forte' ? 2 : 0);
+  const pernaTotal = 9 + Math.sign(a);
+  const coxa = Math.ceil(pernaTotal / 2);
+  const corpo = 9;
+  const cintura = Math.round(corpo * 0.3), peito = Math.round(corpo * 0.55);
+  const fileiras: Fileira[] = [];
+  for (let y = 0; y < corpo + 1; y++) {
+    const pescoco = y >= corpo;
+    const w = pescoco ? 4 : y === corpo - 1 ? W - 2 : W;
+    const d = pescoco ? 4 : D;
+    const x0 = Math.round((W - w) / 2), z0 = Math.round((D - d) / 2);
+    fileiras.push({ x0, x1: x0 + w - 1, z0, z1: z0 + d - 1 });
+  }
+  const braco = 3;
+  return {
+    feminino: false,
+    compleicao: c,
+    perna: { w: 4, d: 4, coxa, canela: pernaTotal - coxa, pe: 3, peFrente: 2 },
+    pernaX: Math.max(2, W / 4 + 0.5),
+    tronco: { w: W, d: D, h: corpo + 1, corpo, fileiras, cintura, peito },
+    braco: { w: braco, d: braco, comp: 9, mao: 2 },
+    bracoX: W / 2 + braco / 2,
+    bracoY: corpo - 0.6,
+    cabeca: { w: 12, h: 12, d: 12 },
+  };
+}
+
 export function medidas(id: Identidade): Medidas {
+  if (id.idade === 'crianca') return medidasDeCrianca(id);
   const f = id.genero === 'f';
   const a = id.corpo.altura;
   const c = id.corpo.compleicao;

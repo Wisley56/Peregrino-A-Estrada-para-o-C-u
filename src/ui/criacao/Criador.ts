@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { CABELOS, TRACOS, pecasDo, peca as defPeca, type DefPeca, type Traco } from '../../personagem/catalogo';
+import { CABELOS, TRACOS, pecasDoJogador as pecasDo, peca as defPeca, type DefPeca, type Traco } from '../../personagem/catalogo';
 import { CORES_CABELO, CORES_LABIOS, CORES_OLHOS, CORES_TECIDO, PELES, type CorNomeada } from '../../personagem/catalogo/cores';
 import {
   ALTURAS, COMPLEICOES, MAX_MARCAS, NOMES_IDADE, NOMES_SUGERIDOS, TAMANHO_NOME, copiar, identidadePadrao, normalizar, visualDe, type Visual,
@@ -44,15 +44,15 @@ const ENCAIXES_ROUPA: Encaixe[] = ['tronco', 'porCima', 'pernas', 'pes'];
 const OPCIONAL = new Set<Encaixe>(['porCima', ...ENCAIXES_ACESSORIO]);
 const NOME_ENCAIXE: Record<Encaixe, string> = {
   tronco: 'Tronco', porCima: 'Por cima', pernas: 'Pernas', pes: 'Pés', cabeca: 'Cabeça', olhos: 'Olhos', orelhas: 'Orelhas',
-  pescoco: 'Pescoço', pulsoE: 'Pulso esq.', pulsoD: 'Pulso dir.', costas: 'Costas',
+  pescoco: 'Pescoço', pulsoE: 'Pulso esq.', pulsoD: 'Pulso dir.', costas: 'Costas', maoE: 'Mão esq.', maoD: 'Mão dir.',
 };
 const FOCO_ENCAIXE: Record<Encaixe, Foco> = {
   tronco: 'tronco', porCima: 'tronco', pernas: 'pernas', pes: 'pes', cabeca: 'cabeca', olhos: 'cabeca', orelhas: 'cabeca',
-  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas',
+  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas', maoE: 'pulsoE', maoD: 'pulsoD',
 };
 const ENQUADRE_ENCAIXE: Record<Encaixe, Enquadre> = {
   tronco: 'tronco', porCima: 'tronco', pernas: 'pernas', pes: 'pes', cabeca: 'rosto', olhos: 'rosto', orelhas: 'rosto',
-  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas',
+  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas', maoE: 'pulsoE', maoD: 'pulsoD',
 };
 const NOME_TRACO: Record<Traco, string> = {
   formato: 'Formato', olhos: 'Olhos', sobrancelhas: 'Sobrancelhas', nariz: 'Nariz', boca: 'Boca', orelhas: 'Orelhas', barba: 'Barba', bigode: 'Bigode',

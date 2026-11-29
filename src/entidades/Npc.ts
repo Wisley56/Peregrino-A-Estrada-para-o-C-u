@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import type { IdFalante } from '../dialogo/Falantes';
 import { registrarRetrato } from '../dialogo/Retratos';
-import { montarHumano, type Figurino, type Humano } from '../voxel/Humano';
+import { montarNpc, type Humano } from '../personagem/Npcs';
+import { aplicarCorpo, aplicarMembros, poseDePasso } from '../personagem/Rig';
+import type { Identidade } from '../personagem/tipos';
+import { montarHumano, type Figurino } from '../voxel/Humano';
 import { Gesticulador, type Gesto } from './Gestos';
 
 /** Ficha de um personagem com quem se conversa. */
@@ -14,9 +17,30 @@ export interface DefNpc {
   no: string;
   /** Texto da interação ("F: falar com …"). Padrão: o nome do falante. */
   rotulo?: string;
-  /** Aparência: uma ficha do construtor de humanos, ou um modelo próprio (santos com iconografia). */
-  visual: Figurino | (() => Humano);
+  /**
+   * Aparência: uma `Identidade` do sistema do personagem (src/personagem/Npcs.ts), um modelo próprio, ou (o
+   * modelo antigo, até a migração terminar) uma ficha do construtor de humanos.
+   */
+  visual: Identidade | (() => Humano) | Figurino;
+  /** Santo da história: some enquanto a região dele dorme (src/sistemas/Regioes.ts). */
+  santo?: boolean;
 }
+
+/** Até onde o NPC anima tudo (m); até `LONGE`, só respira, um quadro em quatro; além, a pose congela. */
+const PERTO = 30;
+const LONGE = 60;
+/** Além disto (m) o NPC não projeta sombra. */
+const SOMBRA = 40;
+
+/** Monta o corpo de um NPC a partir da aparência da ficha. */
+export function fabricaDe(visual: DefNpc['visual']): () => Humano {
+  if (typeof visual === 'function') return visual;
+  if ('versao' in visual) return () => montarNpc(visual);
+  return () => montarHumano(visual);
+}
+
+/** Um santo da história (os de modelo próprio contam, até a migração terminar). */
+export const ehSanto = (d: DefNpc) => d.santo ?? typeof d.visual === 'function';
 
 const ALCANCE_OLHAR = 9;
 const LIMITE_CABECA = 1.0;
@@ -78,8 +102,7 @@ export class Npc {
   ) {
     this.pos = pos.clone();
     this.rumoBase = rumo;
-    const visual = def.visual;
-    const fabrica = typeof visual === 'function' ? visual : () => montarHumano(visual);
+    const fabrica = fabricaDe(def.visual);
     this.humano = fabrica();
     registrarRetrato(def.falante, fabrica);
     this.alturaPescoco = this.humano.cabeca.position.y;
@@ -119,12 +142,20 @@ export class Npc {
     this.rumoBase = Math.atan2(dx, dz);
     this.andando = true;
     this.raiz.position.copy(this.pos);
-    this.raiz.position.y += Math.abs(Math.sin(this.t * 8)) * 0.035;
+    // o modelo antigo não tem pernas: o passo é um balanço
+    if (!this.humano.juntas) this.raiz.position.y += Math.abs(Math.sin(this.t * 8)) * 0.035;
+    this.velocidade = vel;
     return false;
   }
 
   private inclinacaoCabeca: number;
   private olharY = 0;
+  /** O passo do rig novo: a fase, a amplitude (0 parado … 1 andando) e a velocidade do último `andarPara`. */
+  private fase = 0;
+  private passoK = 0;
+  private velocidade = 1.8;
+  private quadro = Math.floor(Math.random() * 4);
+  private comSombra = true;
 
   /** Está na cena (ele e todos os pais visíveis e ligados ao mundo). */
   get visivel() {
@@ -156,6 +187,22 @@ export class Npc {
   atualizar(dt: number, jogador: THREE.Vector3) {
     this.t += dt;
     const dx = jogador.x - this.pos.x, dz = jogador.z - this.pos.z;
+    const j = this.humano.juntas;
+    if (j) {
+      // longe: sem sombra, e a animação vai rareando até congelar (quem está andando ou falando nunca congela)
+      const d2 = dx * dx + dz * dz;
+      const sombra = d2 < SOMBRA * SOMBRA;
+      if (sombra !== this.comSombra) {
+        this.comSombra = sombra;
+        this.humano.raiz.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.castShadow = sombra) : undefined));
+      }
+      if (!this.falando && !this.andando && d2 > PERTO * PERTO) {
+        this.quadro = (this.quadro + 1) % 4;
+        if (d2 > LONGE * LONGE || this.quadro !== 0) return;
+        this.humano.corpo.scale.y = 1 + Math.sin(this.t * 1.6) * 0.008;
+        return;
+      }
+    }
     const perto = dx * dx + dz * dz < ALCANCE_OLHAR * ALCANCE_OLHAR;
     const paraJogador = Math.atan2(dx, dz);
     // o corpo vira devagar; a cabeça vai na frente, até um limite
@@ -166,8 +213,21 @@ export class Npc {
     this.olharY += (alvoCabeca - this.olharY) * Math.min(1, dt * 5);
     // respiração e os gestos de conversa (a cabeça soma o gesto ao olhar)
     this.humano.corpo.scale.y = 1 + Math.sin(this.t * 1.6) * 0.008;
-    const g = this.gestos.atualizar(dt);
-    cabeca.rotation.x = this.inclinacaoCabeca + g.cabX;
+    let inclinacao = this.inclinacaoCabeca;
+    let g: { cabX: number; cabY: number; cabZ: number };
+    if (j) {
+      // o rig novo: o passo (ou o parado, com a troca de peso), com o gesto por cima
+      const alvo = this.andando ? Math.min(1, this.velocidade / 5) : 0;
+      this.passoK += (alvo - this.passoK) * Math.min(1, dt * (alvo > this.passoK ? 8 : 6));
+      if (this.passoK > 0.02) this.fase += dt * Math.max(this.velocidade, 1.2) * 2.3;
+      const idoso = !!this.humano.idoso;
+      const pose = poseDePasso(this.fase, this.passoK * (idoso ? 0.7 : 1), this.t, idoso, !this.andando);
+      inclinacao += pose.cabecaRx;
+      g = this.gestos.atualizar(dt, pose);
+      aplicarMembros(j, pose, dt);
+      aplicarCorpo(j, pose, dt);
+    } else g = this.gestos.atualizar(dt);
+    cabeca.rotation.x = inclinacao + g.cabX;
     cabeca.rotation.y = this.olharY + g.cabY;
     cabeca.rotation.z = g.cabZ;
     cabeca.position.y = this.alturaPescoco + Math.max(0, g.cabX) * 0.012;

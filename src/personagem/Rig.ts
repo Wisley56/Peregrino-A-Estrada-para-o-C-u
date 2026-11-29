@@ -59,7 +59,7 @@ export function posicionarJuntas(j: Juntas, m: Medidas) {
  * se `descartar`). Os filhos em `manter` (o cajado, a lamparina, os joelhos) ficam. Devolve o chapéu de aba, se
  * houver, já em cima da cabeça.
  */
-export function vestirJuntas(j: Juntas, r: Montado, manter: ReadonlySet<THREE.Object3D> = new Set(), descartar = true) {
+export function vestirJuntas(j: Juntas, r: Pick<Montado, 'm' | 'malhas' | 'molaChapeu'>, manter: ReadonlySet<THREE.Object3D> = new Set(), descartar = true) {
   posicionarJuntas(j, r.m);
   const trocar = (junta: THREE.Object3D, ...malhas: (THREE.Mesh | null | undefined)[]) => {
     for (const filho of [...junta.children]) {
@@ -95,6 +95,9 @@ export interface Pose {
   bD: number;
   bEz: number;
   bDz: number;
+  /** Giro do braço em torno do próprio eixo (os gestos). */
+  bEy?: number;
+  bDy?: number;
   /** Quanto o corpo sobe (m), o quanto inclina para a frente e o giro do quadril. */
   corpoY: number;
   corpoRx: number;
@@ -151,7 +154,7 @@ export function poseDePasso(fase: number, balanco: number, respira: number, idos
 /** Leva as juntas dos membros e da cabeça e o giro do quadril até a pose, suavizando (a cabeça vira mais devagar). */
 export function aplicarMembros(j: Juntas, p: Pose, dt: number) {
   const suav = Math.min(1, dt * 16);
-  const lerp = (o: THREE.Object3D, eixo: 'x' | 'z', v: number) => (o.rotation[eixo] += (v - o.rotation[eixo]) * suav);
+  const lerp = (o: THREE.Object3D, eixo: 'x' | 'y' | 'z', v: number) => (o.rotation[eixo] += (v - o.rotation[eixo]) * suav);
   lerp(j.pernaE, 'x', p.pE);
   lerp(j.pernaD, 'x', p.pD);
   lerp(j.joelhoE, 'x', p.jE);
@@ -160,6 +163,8 @@ export function aplicarMembros(j: Juntas, p: Pose, dt: number) {
   lerp(j.bracoD, 'x', p.bD);
   lerp(j.bracoE, 'z', p.bEz);
   lerp(j.bracoD, 'z', p.bDz);
+  lerp(j.bracoE, 'y', p.bEy ?? 0);
+  lerp(j.bracoD, 'y', p.bDy ?? 0);
   lerp(j.cabeca, 'x', p.cabecaRx);
   j.cabeca.rotation.y += (p.cabecaRy - j.cabeca.rotation.y) * Math.min(1, dt * 5);
   j.corpo.rotation.y += (p.corpoRy - j.corpo.rotation.y) * suav;
