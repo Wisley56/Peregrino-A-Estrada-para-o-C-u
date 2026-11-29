@@ -22,7 +22,8 @@ export interface PecaVestida {
   cores: number[];
 }
 
-export type TipoMarca = 'pinta' | 'sinal' | 'cicatriz';
+/** `estigma`: as chagas de São Francisco (só NPCs; o pincel da criação não oferece). */
+export type TipoMarca = 'pinta' | 'sinal' | 'cicatriz' | 'estigma';
 export type AreaSardas = 'nariz' | 'rosto' | 'rostoBracos';
 
 /** Uma marca posta à mão na pele: a parte do corpo e o voxel (em coordenadas da parte). */

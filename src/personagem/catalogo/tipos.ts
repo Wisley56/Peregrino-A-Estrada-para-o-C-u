@@ -28,6 +28,8 @@ export interface DefPeca extends ItemBase {
   mola?: boolean;
   /** Só para NPCs (auréola, mitra, báculo, os atributos de um santo): fica fora da criação e do sorteio. */
   soNpc?: boolean;
+  /** Objeto de mão que não acompanha os gestos (o cajado, o báculo): a outra mão é a que gesticula. */
+  firme?: boolean;
   pintar(p: Pintura, cores: number[]): void;
 }
 

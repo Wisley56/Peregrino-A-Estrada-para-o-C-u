@@ -71,7 +71,7 @@ function calota(p: Pintura, y0: number, y1: number, cor: Cor, mat = Mat.Tecido) 
 // ——— ajudantes do pescoço ———
 
 /** A volta em torno do pescoço e a corrente em V até o peito; devolve onde fica a ponta (o pingente). */
-function corrente(p: Pintura, cor: Cor, fundo: number, mat = Mat.Metal, conta?: Cor) {
+export function corrente(p: Pintura, cor: Cor, fundo: number, mat = Mat.Metal, conta?: Cor) {
   const { corpo } = p.m.tronco;
   const f = fileira(p, corpo), c = meioX(p);
   for (let x = f.x0 - 1; x <= f.x1 + 1; x++)
@@ -96,7 +96,7 @@ function corrente(p: Pintura, cor: Cor, fundo: number, mat = Mat.Metal, conta?: 
 }
 
 /** Uma cruz pequena pendurada: o braço maior para baixo. */
-function cruz(p: Pintura, x: number, y: number, z: number, cor: Cor, mat = Mat.Metal) {
+export function cruz(p: Pintura, x: number, y: number, z: number, cor: Cor, mat = Mat.Metal) {
   for (let k = 0; k < 4; k++) p.ponto(x, y - k, z, cor, mat).ponto(x + 1, y - k, z, cor, mat);
   p.ponto(x - 1, y - 1, z, cor, mat).ponto(x + 2, y - 1, z, cor, mat);
 }

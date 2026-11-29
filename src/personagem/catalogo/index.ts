@@ -5,6 +5,7 @@ import { ACESSORIOS_POVO, MAOS, ROUPAS_POVO } from './povo';
 import { CABELOS } from './cabelos';
 import { ELMOS, MAOS_ROMANAS, ROUPAS_ROMANAS } from './romanos';
 import { ROUPAS } from './roupas';
+import { ACESSORIOS_SANTOS, MAOS_SANTOS, ROUPAS_SANTOS } from './santos';
 import * as R from './rosto';
 import type { DefCabelo, DefPeca, OpcaoRosto } from './tipos';
 
@@ -12,7 +13,7 @@ export * from './tipos';
 export { CABELOS } from './cabelos';
 
 /** Todas as peças (roupas e acessórios), na ordem do seletor. */
-export const PECAS: DefPeca[] = [...ROUPAS, ...ROUPAS_POVO, ...ROUPAS_ROMANAS, ...ROUPAS_APOSTOLICAS, ...ACESSORIOS, ...ACESSORIOS_POVO, ...ELMOS, ...MAOS, ...MAOS_ROMANAS, ...MAOS_APOSTOLICAS];
+export const PECAS: DefPeca[] = [...ROUPAS, ...ROUPAS_POVO, ...ROUPAS_ROMANAS, ...ROUPAS_APOSTOLICAS, ...ROUPAS_SANTOS, ...ACESSORIOS, ...ACESSORIOS_POVO, ...ACESSORIOS_SANTOS, ...ELMOS, ...MAOS, ...MAOS_ROMANAS, ...MAOS_APOSTOLICAS, ...MAOS_SANTOS];
 
 const porId = new Map(PECAS.map((p) => [p.id, p]));
 const cabeloPorId = new Map(CABELOS.map((c) => [c.id, c]));

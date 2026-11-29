@@ -6,11 +6,49 @@
  */
 import * as THREE from 'three';
 import { materialVoxel } from '../voxel/Malha';
-import { visualDe } from './Identidade';
+import { peca } from './catalogo';
+import { identidadePadrao, visualDe } from './Identidade';
 import { F, alturaQuadril, medidas, type Medidas } from './Medidas';
 import { pecasVestidas, pintarParte, pivoDa } from './Montagem';
 import { criarJuntas, vestirJuntas, type Juntas } from './Rig';
-import { PARTES, type Identidade, type Parte } from './tipos';
+import { PARTES, type Compleicao, type Encaixe, type Genero, type Idade, type Identidade, type Marca, type Parte, type Rosto } from './tipos';
+
+/** A ficha escrita à mão de um NPC nomeado (os santos): o que difere do padrão. */
+export interface FichaNpc {
+  genero: Genero;
+  idade: Idade;
+  pele: number;
+  altura?: number;
+  compleicao?: Compleicao;
+  rosto?: Partial<Rosto>;
+  cabelo: string;
+  corCabelo: number;
+  /** Os fios grisalhos (as mechas do cabelo). */
+  mechas?: number;
+  /** As peças, por encaixe: o id, ou o id e as cores (as que faltam ficam na padrão da peça). */
+  pecas: Partial<Record<Encaixe, string | [string, ...number[]]>>;
+  marcas?: Marca[];
+}
+
+/** Traduz uma ficha numa identidade completa. */
+export function identidadeDaFicha(f: FichaNpc): Identidade {
+  const id = identidadePadrao(f.genero);
+  id.nome = '';
+  id.idade = f.idade;
+  id.pele = f.pele;
+  id.corpo = { altura: f.altura ?? 0, compleicao: f.compleicao ?? 'medio' };
+  id.rosto = { ...id.rosto, ...f.rosto };
+  id.cabelo = { id: f.cabelo, cor: f.corCabelo, mechas: f.mechas ?? null };
+  id.marcas = { sardas: 0, areaSardas: 'nariz', pontos: f.marcas ?? [] };
+  id.pecas = {};
+  for (const [e, v] of Object.entries(f.pecas) as [Encaixe, string | [string, ...number[]]][]) {
+    const [idPeca, ...cores] = typeof v === 'string' ? [v] : v;
+    const def = peca(idPeca);
+    if (!def) throw new Error(`peça desconhecida: ${idPeca}`);
+    id.pecas[e] = { id: idPeca, cores: def.cores.map((c, i) => cores[i] ?? c.padrao) };
+  }
+  return id;
+}
 
 /** Um humano montado: o que os NPCs, os gestos e os retratos usam. */
 export interface Humano {
@@ -60,7 +98,11 @@ function pecasDe(id: Identidade): Pecas {
   }
   const vestidas = pecasVestidas(v);
   const naCabeca = vestidas.find((p) => p.encaixe === 'cabeca');
-  const mao = vestidas.some((p) => p.encaixe === 'maoD') ? 'd' : vestidas.some((p) => p.encaixe === 'maoE') ? 'e' : undefined;
+  // a mão ocupada (a que não gesticula): a do objeto firme (o cajado, o báculo), senão a direita, senão a esquerda
+  const naMao = vestidas
+    .filter((p) => p.encaixe === 'maoD' || p.encaixe === 'maoE')
+    .sort((a, b) => Number(!!b.def.firme) - Number(!!a.def.firme) || (a.encaixe === 'maoD' ? -1 : 1));
+  const mao = naMao[0] ? (naMao[0].encaixe === 'maoD' ? 'd' : 'e') : undefined;
   const p: Pecas = { m, geos, molaChapeu: !!naCabeca?.def.mola, maoOcupada: mao };
   cache.set(chave, p);
   return p;

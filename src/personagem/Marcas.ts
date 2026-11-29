@@ -11,6 +11,8 @@ export function corDaMarca(tipo: TipoMarca, pele: number) {
       return misturar(pele, 0x6a3a1e, 0.3);
     case 'cicatriz':
       return misturar(pele, 0xf0c8c0, 0.35);
+    case 'estigma':
+      return misturar(pele, 0x7a0e12, 0.8);
   }
 }
 

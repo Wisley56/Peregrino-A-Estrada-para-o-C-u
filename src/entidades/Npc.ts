@@ -24,6 +24,13 @@ export interface DefNpc {
   visual: Identidade | (() => Humano) | Figurino;
   /** Santo da história: some enquanto a região dele dorme (src/sistemas/Regioes.ts). */
   santo?: boolean;
+  /**
+   * A postura dele, por cima do passo e antes dos gestos (as mãos juntas, os braços erguidos, o colo). Só no rig
+   * novo; vale também para o retrato e para o primeiro quadro.
+   */
+  pose?: (pose: Pose, t: number) => void;
+  /** Os braços ficam na postura: os gestos mexem só na cabeça e no tronco (os braços erguidos com as pombas, o colo). */
+  bracosFixos?: boolean;
 }
 
 /** Até onde o NPC anima tudo (m); até `LONGE`, só respira, um quadro em quatro; além, a pose congela. */
@@ -33,10 +40,20 @@ const LONGE = 60;
 const SOMBRA = 40;
 
 /** Monta o corpo de um NPC a partir da aparência da ficha. */
-export function fabricaDe(visual: DefNpc['visual']): () => Humano {
-  if (typeof visual === 'function') return visual;
-  if ('versao' in visual) return () => montarNpc(visual);
-  return () => montarFigurino(visual);
+export function fabricaDe(visual: DefNpc['visual'], postura?: DefNpc['pose']): () => Humano {
+  const montar = typeof visual === 'function' ? visual : 'versao' in visual ? () => montarNpc(visual) : () => montarFigurino(visual);
+  if (!postura) return montar;
+  return () => {
+    const h = montar();
+    if (h.juntas) {
+      // já nasce na postura (o retrato e o primeiro quadro não passam pelos braços caídos)
+      const pose = poseDePasso(0, 0, 0, !!h.idoso, true);
+      postura(pose, 0);
+      aplicarMembros(h.juntas, pose, 1);
+      aplicarCorpo(h.juntas, pose, 1);
+    }
+    return h;
+  };
 }
 
 /** Um santo da história (os de modelo próprio contam, até a migração terminar). */
@@ -102,7 +119,7 @@ export class Npc {
   ) {
     this.pos = pos.clone();
     this.rumoBase = rumo;
-    const fabrica = fabricaDe(def.visual);
+    const fabrica = fabricaDe(def.visual, def.pose);
     this.humano = fabrica();
     registrarRetrato(def.falante, fabrica);
     this.alturaPescoco = this.humano.cabeca.position.y;
@@ -110,7 +127,8 @@ export class Npc {
     this.raiz.position.copy(this.pos);
     this.raiz.rotation.y = rumo;
     this.gestos = new Gesticulador(this.humano);
-    this.inclinacaoCabeca = this.humano.cabeca.rotation.x;
+    // no rig novo a inclinação vem da pose (a postura soma a dela a cada quadro)
+    this.inclinacaoCabeca = this.humano.juntas ? 0 : this.humano.cabeca.rotation.x;
     Npc.todos.push(this);
   }
 
@@ -227,9 +245,13 @@ export class Npc {
       if (this.passoK > 0.02) this.fase += dt * Math.max(this.velocidade, 1.2) * 2.3;
       const idoso = !!this.humano.idoso;
       const pose = poseDePasso(this.fase, this.passoK * (idoso ? 0.7 : 1), this.t, idoso, !this.andando);
-      inclinacao += pose.cabecaRx;
+      this.def.pose?.(pose, this.t);
+      const fixos = this.def.bracosFixos ? { bD: pose.bD, bE: pose.bE, bDz: pose.bDz, bEz: pose.bEz, bDy: pose.bDy, bEy: pose.bEy } : null;
       g = this.gestos.atualizar(dt, pose);
+      if (fixos) Object.assign(pose, fixos);
       this.ajustePose?.(pose, this.t);
+      // a inclinação da cabeça vem depois da postura e da cena (quem olha para o menino, quem impõe as mãos)
+      inclinacao += pose.cabecaRx;
       aplicarMembros(j, pose, dt);
       aplicarCorpo(j, pose, dt);
     } else g = this.gestos.atualizar(dt);
