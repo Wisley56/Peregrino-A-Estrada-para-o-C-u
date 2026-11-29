@@ -173,13 +173,13 @@ export const ACESSORIOS_POVO: DefPeca[] = [
 // ——— mãos ———
 
 /** A altura do chão no braço (y negativo), com o braço caído: para bastões e muletas que chegam ao chão. */
-const chaoNoBraco = (p: Pintura) => -Math.round(alturaQuadril(p.m) + p.m.bracoY - p.m.braco.comp);
+export const chaoNoBraco = (p: Pintura) => -Math.round(alturaQuadril(p.m) + p.m.bracoY - p.m.braco.comp);
 /** O x do lado de fora do braço (onde a muleta encosta). */
 const foraDoBraco = (p: Pintura) => (p.parte === 'bracoD' ? p.m.braco.w : -1);
 
-type DefMao = Omit<DefPeca, 'encaixe' | 'pintar'> & { mao: 'E' | 'D'; pintar(p: Pintura, cores: number[]): void };
+export type DefMao = Omit<DefPeca, 'encaixe' | 'pintar'> & { mao: 'E' | 'D'; pintar(p: Pintura, cores: number[]): void };
 /** Um objeto de mão: pinta só no braço daquela mão. */
-const naMao = (d: DefMao): DefPeca => ({
+export const naMao = (d: DefMao): DefPeca => ({
   ...d,
   encaixe: `mao${d.mao}` as Encaixe,
   pintar(p, cores) {
