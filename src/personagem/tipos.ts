@@ -8,8 +8,8 @@ export type Idade = 'crianca' | 'jovem' | 'adulto' | 'idoso';
 export type Compleicao = 'magro' | 'medio' | 'forte';
 export type Epoca = 'antigo' | 'moderno' | 'atemporal';
 
-/** Onde uma peça se veste. Cada encaixe leva no máximo uma peça. `maoE`/`maoD`: o que a mão segura. */
-export type Encaixe = 'tronco' | 'porCima' | 'pernas' | 'pes' | 'cabeca' | 'olhos' | 'orelhas' | 'pescoco' | 'pulsoE' | 'pulsoD' | 'costas' | 'maoE' | 'maoD';
+/** Onde uma peça se veste. Cada encaixe leva no máximo uma peça. `maoE`/`maoD`: o que a mão segura; `aureola`: só santos. */
+export type Encaixe = 'tronco' | 'porCima' | 'pernas' | 'pes' | 'cabeca' | 'olhos' | 'orelhas' | 'pescoco' | 'pulsoE' | 'pulsoD' | 'costas' | 'maoE' | 'maoD' | 'aureola';
 
 /** As malhas do boneco, uma por articulação (o chapéu é à parte para balançar). */
 export type Parte = 'coxaE' | 'canelaE' | 'coxaD' | 'canelaD' | 'tronco' | 'cabeca' | 'chapeu' | 'bracoE' | 'bracoD';

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Modelo, variar } from '../voxel/Modelo';
-import type { Humano } from '../voxel/Humano';
+import type { Humano } from '../personagem/Npcs';
 import type { DefNpc } from './Npc';
 
 const S = 0.085; // mesma escala de voxel do peregrino

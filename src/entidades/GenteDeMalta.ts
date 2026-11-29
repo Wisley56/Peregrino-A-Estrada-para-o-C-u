@@ -1,4 +1,4 @@
-import { figurinoDoPovo } from '../voxel/Humano';
+import { figurinoDoPovo } from '../personagem/Figurino';
 import { montarApostolico } from './Companheiros';
 import type { DefNpc } from './Npc';
 
@@ -98,25 +98,25 @@ const morador = (id: string, no: string, rotulo: string, falante: 'maltes' | 'ma
 export const ENFERMOS_MALTA: DefEnfermoMalta[] = [
   {
     id: 'febril',
-    doente: morador('febril', 'malta_febril', 'F: falar com a mulher no poço', 'maltesa', { ...figurinoDoPovo(1601, 'povo'), genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: undefined }),
-    curado: morador('febril', 'malta_febril', 'F: falar com a mulher curada', 'maltesa', { ...figurinoDoPovo(1601, 'povo'), genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: 'cesto' }),
+    doente: morador('febril', 'malta_febril', 'F: falar com a mulher no poço', 'maltesa', figurinoDoPovo(1601, 'povo', { genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: undefined })),
+    curado: morador('febril', 'malta_febril', 'F: falar com a mulher curada', 'maltesa', figurinoDoPovo(1601, 'povo', { genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: 'cesto' })),
   },
   {
     id: 'coxo',
-    doente: morador('coxo', 'malta_coxo', 'F: falar com o homem da muleta', 'maltes', { ...figurinoDoPovo(1613, 'pobre'), genero: 'm', idade: 'adulto', acessorio: 'muleta' }),
-    curado: morador('coxo', 'malta_coxo', 'F: falar com o homem curado', 'maltes', { ...figurinoDoPovo(1613, 'pobre'), genero: 'm', idade: 'adulto', acessorio: undefined }),
+    doente: morador('coxo', 'malta_coxo', 'F: falar com o homem da muleta', 'maltes', figurinoDoPovo(1613, 'pobre', { genero: 'm', idade: 'adulto', acessorio: 'muleta' })),
+    curado: morador('coxo', 'malta_coxo', 'F: falar com o homem curado', 'maltes', figurinoDoPovo(1613, 'pobre', { genero: 'm', idade: 'adulto', acessorio: undefined })),
   },
   {
     id: 'cego',
-    doente: morador('cego', 'malta_cego', 'F: falar com o velho cego', 'maltes', { ...figurinoDoPovo(1627, 'pobre'), genero: 'm', idade: 'idoso', barba: 'longa', acessorio: 'cajado' }),
-    curado: morador('cego', 'malta_cego', 'F: falar com o velho curado', 'maltes', { ...figurinoDoPovo(1627, 'pobre'), genero: 'm', idade: 'idoso', barba: 'longa', acessorio: undefined }),
+    doente: morador('cego', 'malta_cego', 'F: falar com o velho cego', 'maltes', figurinoDoPovo(1627, 'pobre', { genero: 'm', idade: 'idoso', barba: 'longa', acessorio: 'cajado' })),
+    curado: morador('cego', 'malta_cego', 'F: falar com o velho curado', 'maltes', figurinoDoPovo(1627, 'pobre', { genero: 'm', idade: 'idoso', barba: 'longa', acessorio: undefined })),
   },
   {
     id: 'mae',
-    doente: morador('mae', 'malta_mae', 'F: falar com a mãe do menino', 'maltesa', { ...figurinoDoPovo(1639, 'povo'), genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: undefined }),
-    curado: morador('mae', 'malta_mae', 'F: falar com a mãe do menino', 'maltesa', { ...figurinoDoPovo(1639, 'povo'), genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: undefined }),
+    doente: morador('mae', 'malta_mae', 'F: falar com a mãe do menino', 'maltesa', figurinoDoPovo(1639, 'povo', { genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: undefined })),
+    curado: morador('mae', 'malta_mae', 'F: falar com a mãe do menino', 'maltesa', figurinoDoPovo(1639, 'povo', { genero: 'f', penteado: 'veu', idade: 'adulto', acessorio: undefined })),
   },
 ];
 
 /** O menino doente (deitado na esteira) e, curado, de pé ao lado da mãe. */
-export const MENINO: DefNpc = morador('menino', 'malta_menino', 'F: falar com o menino', 'maltes', { ...figurinoDoPovo(1651, 'povo'), genero: 'm', idade: 'crianca', acessorio: undefined });
+export const MENINO: DefNpc = morador('menino', 'malta_menino', 'F: falar com o menino', 'maltes', figurinoDoPovo(1651, 'povo', { genero: 'm', idade: 'crianca', acessorio: undefined }));

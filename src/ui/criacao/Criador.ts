@@ -44,15 +44,15 @@ const ENCAIXES_ROUPA: Encaixe[] = ['tronco', 'porCima', 'pernas', 'pes'];
 const OPCIONAL = new Set<Encaixe>(['porCima', ...ENCAIXES_ACESSORIO]);
 const NOME_ENCAIXE: Record<Encaixe, string> = {
   tronco: 'Tronco', porCima: 'Por cima', pernas: 'Pernas', pes: 'Pés', cabeca: 'Cabeça', olhos: 'Olhos', orelhas: 'Orelhas',
-  pescoco: 'Pescoço', pulsoE: 'Pulso esq.', pulsoD: 'Pulso dir.', costas: 'Costas', maoE: 'Mão esq.', maoD: 'Mão dir.',
+  pescoco: 'Pescoço', pulsoE: 'Pulso esq.', pulsoD: 'Pulso dir.', costas: 'Costas', maoE: 'Mão esq.', maoD: 'Mão dir.', aureola: 'Auréola',
 };
 const FOCO_ENCAIXE: Record<Encaixe, Foco> = {
   tronco: 'tronco', porCima: 'tronco', pernas: 'pernas', pes: 'pes', cabeca: 'cabeca', olhos: 'cabeca', orelhas: 'cabeca',
-  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas', maoE: 'pulsoE', maoD: 'pulsoD',
+  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas', maoE: 'pulsoE', maoD: 'pulsoD', aureola: 'cabeca',
 };
 const ENQUADRE_ENCAIXE: Record<Encaixe, Enquadre> = {
   tronco: 'tronco', porCima: 'tronco', pernas: 'pernas', pes: 'pes', cabeca: 'rosto', olhos: 'rosto', orelhas: 'rosto',
-  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas', maoE: 'pulsoE', maoD: 'pulsoD',
+  pescoco: 'busto', pulsoE: 'pulsoE', pulsoD: 'pulsoD', costas: 'costas', maoE: 'pulsoE', maoD: 'pulsoD', aureola: 'rosto',
 };
 const NOME_TRACO: Record<Traco, string> = {
   formato: 'Formato', olhos: 'Olhos', sobrancelhas: 'Sobrancelhas', nariz: 'Nariz', boca: 'Boca', orelhas: 'Orelhas', barba: 'Barba', bigode: 'Bigode',

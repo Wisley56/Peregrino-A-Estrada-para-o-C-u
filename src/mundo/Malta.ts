@@ -9,7 +9,7 @@ import { Sombra } from '../entidades/Sombra';
 import type { Povoamento } from '../fauna/Fauna';
 import type { FonteMapa } from '../ui/Minimapa';
 import { deitado } from '../entidades/Enfermos';
-import { figurinoDoPovo, montarHumano, type Figurino } from '../voxel/Humano';
+import { figurinoDoPovo, montarFigurino, type Figurino } from '../personagem/Figurino';
 import { variar } from '../voxel/Modelo';
 import type { Area } from './Area';
 import { Juntador } from './BahiaModelos';
@@ -248,8 +248,8 @@ export class Malta implements Area {
     npc(deMalta(MARINHEIROS[0], 'malta_marinheiro'));
     npc(deMalta(MARINHEIROS[1], 'malta_marinheiro'));
     for (let k = 0; k < 4; k++) {
-      const fig = figurinoDoPovo(1700 + k * 13, 'pobre');
-      npc({ id: `malta_naufrago_${k}`, falante: 'marinheiro', no: 'malta_naufrago', rotulo: 'F: falar com o náufrago', visual: { ...fig, genero: 'm', acessorio: undefined } });
+      const fig = figurinoDoPovo(1700 + k * 13, 'pobre', { genero: 'm', acessorio: undefined });
+      npc({ id: `malta_naufrago_${k}`, falante: 'marinheiro', no: 'malta_naufrago', rotulo: 'F: falar com o náufrago', visual: fig });
     }
     for (const m of MORADORES) this.moradores.push(npc(deMalta(m)));
     this.publio = npc(deMalta(PUBLIO));
@@ -261,7 +261,7 @@ export class Malta implements Area {
     this.meninoDeitado = new THREE.Group();
     {
       const fig = MENINO.visual as Figurino;
-      this.meninoDeitado.add(esteira(), deitado(montarHumano(fig), fig, 0.1));
+      this.meninoDeitado.add(esteira(), deitado(montarFigurino(fig), 0.1));
       this.grupo.add(this.meninoDeitado);
     }
 

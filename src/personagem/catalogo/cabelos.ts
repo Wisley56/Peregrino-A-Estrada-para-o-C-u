@@ -162,6 +162,22 @@ export const CABELOS: DefCabelo[] = [
   { id: 'careca', nome: 'Careca', categoria: 'Raspados', epoca: 'atemporal', pintar() {} },
   { id: 'raspado', nome: 'Raspado', categoria: 'Raspados', epoca: 'atemporal', pintar: (p) => capa(p, CURTO, 0, ralo(p)) },
   {
+    // a coroa dos frades: o alto raspado em roda, um anel de cabelo curto em volta
+    id: 'tonsura', nome: 'Tonsura', categoria: 'Raspados', epoca: 'antigo', sugerido: 'm',
+    pintar(p) {
+      const { w, h, d } = p.m.cabeca;
+      capa(p, CURTO, 1, tom(p), { filtro: (x, y, z) => !(y >= h - 1 && Math.hypot(x + 0.5 - w / 2, z + 0.5 - d / 2) < 4.8) });
+    },
+  },
+  {
+    // a calva do alto, com o cabelo só em volta, dos lados e na nuca
+    id: 'calvo_coroa', nome: 'Calvo dos lados', categoria: 'Raspados', epoca: 'atemporal', sugerido: 'm',
+    pintar(p) {
+      const { h } = p.m.cabeca;
+      capa(p, linha(h + 1, 8, 4, 2), 1, tom(p), { filtro: (_x, y) => y < h - 3 });
+    },
+  },
+  {
     id: 'degrade', nome: 'Degradê', categoria: 'Raspados', epoca: 'moderno', sugerido: 'm',
     pintar(p) {
       capa(p, CURTO, 0, ralo(p));

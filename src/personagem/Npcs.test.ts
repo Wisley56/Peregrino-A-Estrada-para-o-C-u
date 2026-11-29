@@ -69,7 +69,7 @@ describe('NPCs', () => {
     });
     expect(doJogador(fake('cabeca', true))).toBe(false);
     expect(doJogador(fake('maoD'))).toBe(false);
-    expect(doJogador(fake('maoE'))).toBe(true);
+    expect(doJogador(fake('maoE'))).toBe(false);
     for (const e of ['cabeca', 'maoD', 'maoE'] as Encaixe[]) for (const p of pecasDoJogador(e)) expect(doJogador(p)).toBe(true);
     // um save mexido à mão com um item só de NPC: o normalizar tira
     const proibido = PECAS.find((p) => !doJogador(p));

@@ -8,7 +8,7 @@ import { Npc, type DefNpc } from '../entidades/Npc';
 import { JULIO, soldado } from '../entidades/Romanos';
 import { Sombra } from '../entidades/Sombra';
 import type { FonteMapa } from '../ui/Minimapa';
-import { figurinoDoPovo, montarHumano } from '../voxel/Humano';
+import { figurinoDoPovo, montarFigurino } from '../personagem/Figurino';
 import { variar } from '../voxel/Modelo';
 import type { Area } from './Area';
 import { Chuva } from './Chuva';
@@ -166,7 +166,7 @@ export class Naufragio implements Area {
     const matTabua = new THREE.MeshLambertMaterial({ color: 0x7a5636 });
     for (let k = 0; k < 6; k++) {
       const fig = figurinoDoPovo(760 + k * 17, 'pobre');
-      const corpo = deitado(montarHumano(fig), fig, 0.06);
+      const corpo = deitado(montarFigurino(fig), 0.06);
       const tabua = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 2.4), matTabua);
       tabua.position.set(0, 0.02, -0.3);
       const raiz = new THREE.Group();

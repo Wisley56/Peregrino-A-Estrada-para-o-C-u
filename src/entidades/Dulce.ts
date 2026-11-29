@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Modelo, variar } from '../voxel/Modelo';
-import { montarHumano, type Humano } from '../voxel/Humano';
+import { montarFigurino } from '../personagem/Figurino';
+import type { Humano } from '../personagem/Npcs';
 import type { DefNpc } from './Npc';
 import { deitado, nasCostas } from './Enfermos';
 
@@ -160,8 +161,8 @@ function montarFreira(cabecaM: Modelo, p: number, comMenino: boolean, crucifixo:
  */
 export function menino(pose: 'costas' | 'deitado', base?: number): THREE.Object3D {
   const f = { genero: 'm', idade: 'crianca', pele: PELE_MENINO, penteado: 'curto', corCabelo: CABELO_MENINO, traje: 'trapos', cor: CAMISA, cor2: CALCAO } as const;
-  const h = montarHumano(f);
-  return pose === 'costas' ? nasCostas(h, f) : deitado(h, f, base);
+  const h = montarFigurino(f);
+  return pose === 'costas' ? nasCostas(h, f) : deitado(h, base);
 }
 
 /**

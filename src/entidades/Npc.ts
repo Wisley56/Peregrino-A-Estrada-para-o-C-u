@@ -3,8 +3,8 @@ import type { IdFalante } from '../dialogo/Falantes';
 import { registrarRetrato } from '../dialogo/Retratos';
 import { montarNpc, type Humano } from '../personagem/Npcs';
 import { aplicarCorpo, aplicarMembros, poseDePasso } from '../personagem/Rig';
+import { montarFigurino, type Figurino } from '../personagem/Figurino';
 import type { Identidade } from '../personagem/tipos';
-import { montarHumano, type Figurino } from '../voxel/Humano';
 import { Gesticulador, type Gesto } from './Gestos';
 
 /** Ficha de um personagem com quem se conversa. */
@@ -18,8 +18,8 @@ export interface DefNpc {
   /** Texto da interação ("F: falar com …"). Padrão: o nome do falante. */
   rotulo?: string;
   /**
-   * Aparência: uma `Identidade` do sistema do personagem (src/personagem/Npcs.ts), um modelo próprio, ou (o
-   * modelo antigo, até a migração terminar) uma ficha do construtor de humanos.
+   * Aparência: uma `Identidade` do sistema do personagem (src/personagem/Npcs.ts), uma ficha curta de figurino
+   * (src/personagem/Figurino.ts) ou um modelo próprio.
    */
   visual: Identidade | (() => Humano) | Figurino;
   /** Santo da história: some enquanto a região dele dorme (src/sistemas/Regioes.ts). */
@@ -36,7 +36,7 @@ const SOMBRA = 40;
 export function fabricaDe(visual: DefNpc['visual']): () => Humano {
   if (typeof visual === 'function') return visual;
   if ('versao' in visual) return () => montarNpc(visual);
-  return () => montarHumano(visual);
+  return () => montarFigurino(visual);
 }
 
 /** Um santo da história (os de modelo próprio contam, até a migração terminar). */
