@@ -135,6 +135,12 @@ espirito: Antes de receber o Pão do Céu, reconcilie-se com Deus. O confession�
 }
 -> END
 
+=== capela_comunhao_rito ===
+// A comunhão (src/sistemas/Comunhao.ts): o padre mostra a hóstia, o peregrino responde e recebe.
+padre: O Corpo de Cristo.
+* [Amém.]
+-> END
+
 === capela_comunhao ===
 espirito: Cristo está com você. Enquanto não cair, esse coração dourado é a força que Ele lhe deu.
 -> END

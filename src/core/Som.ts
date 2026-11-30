@@ -99,6 +99,40 @@ export class Som {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tom(f, 1.6, 'sine', 0.12, undefined, i * 0.12));
   }
   oracao() { this.tom(392, 0.6, 'sine', 0.04); }
+  /** A campainha do altar na elevação: três toques curtos e claros, com os parciais de metal. */
+  campainha() {
+    for (let i = 0; i < 3; i++) [[2093, 0.05], [2637, 0.03], [4186, 0.015]].forEach(([f, v]) => this.tom(f, 0.9, 'sine', v, f * 0.998, i * 0.22));
+  }
+  /**
+   * A comunhão: um acorde maior que cresce devagar e se sustenta (ré, fá sustenido, lá, e o ré de cima), com uma
+   * quinta aguda que brilha por cima, e se desfaz junto com a luz.
+   */
+  comunhao() {
+    [[146.83, 0.05], [293.66, 0.07], [369.99, 0.05], [440, 0.05], [587.33, 0.04]].forEach(([f, v], i) => this.nota(f, 5.5, v, 1.6, i * 0.12));
+    this.nota(880, 3.2, 0.025, 1.2, 1.4);
+    this.nota(1174.66, 2.6, 0.015, 1.0, 2.0);
+  }
+  /** Um batimento de coração, grave e abafado (a luz do peito na comunhão). */
+  batida() {
+    this.tom(62, 0.22, 'sine', 0.16, 48);
+    this.tom(58, 0.2, 'sine', 0.1, 44, 0.18);
+  }
+  /** Uma nota que cresce em `ataque` segundos (em vez do toque seco de `tom`) e some no fim. */
+  private nota(freq: number, dur: number, vol: number, ataque: number, atraso = 0) {
+    if (!this.ctx || !this.mestre) return;
+    const t = this.ctx.currentTime + atraso;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + ataque);
+    g.gain.setValueAtTime(vol, t + Math.max(ataque, dur * 0.55));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.mestre);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
   bloqueio() { this.tom(1250, 0.25, 'square', 0.08, 900); this.ruido(0.1, 0.35, 5000); }
   portao() { this.ruido(1.4, 0.35, 160); this.tom(70, 1.4, 'sawtooth', 0.06, 50); }
   fogo() { this.ruido(0.5, 0.3, 700); this.tom(220, 0.3, 'triangle', 0.06, 330); }

@@ -48,8 +48,9 @@ export class Jogo {
     };
     this.aplicarGraficos();
 
-    const { controle, combate, regioes, fauna, graca, interacoes, oracao, mapas, modulos, pomba, peregrino } = ctx;
+    const { controle, comunhao, combate, regioes, fauna, graca, interacoes, oracao, mapas, modulos, pomba, peregrino } = ctx;
     this.ordem = [
+      (dt) => comunhao.atualizar(dt),
       (dt) => controle.atualizar(dt),
       (dt) => combate.atualizarArmas(dt),
       (dt) => modulos.forEach((m) => m.atualizarAntes?.(dt)),

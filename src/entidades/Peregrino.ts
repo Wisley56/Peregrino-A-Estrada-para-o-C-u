@@ -47,7 +47,18 @@ class Mola {
   }
 }
 
-export type Acao = 'livre' | 'golpe' | 'luz' | 'esquiva' | 'rezando' | 'ferido' | 'carinho';
+export type Acao = 'livre' | 'golpe' | 'luz' | 'esquiva' | 'rezando' | 'ferido' | 'carinho' | 'comungando';
+
+/**
+ * A pose da comunhão, que a cena (src/sistemas/Comunhao.ts) vai mudando: de 0 a 1 em cada passo, por cima do
+ * ajoelhar. `receber`: o rosto sobe um pouco para a hóstia; `gracas`: as mãos cruzadas no peito e a cabeça bem
+ * inclinada; `levantar`: volta a ficar de pé.
+ */
+export interface PoseComunhao {
+  receber: number;
+  gracas: number;
+  levantar: number;
+}
 
 /** Duração do carinho num bicho (s). */
 export const DURACAO_CARINHO = 2.2;
@@ -79,6 +90,8 @@ export class Peregrino {
   acao: Acao = 'livre';
   /** No carinho: bicho grande (cavalo, boi…) é afagado de pé; o pequeno, agachado. */
   carinhoAlto = false;
+  /** Na comunhão: os passos da pose (ver `PoseComunhao`). */
+  readonly comunhao: PoseComunhao = { receber: 0, gracas: 0, levantar: 0 };
   tempoAcao = 0;
   invulneravel = 0;
   private fase = 0;
@@ -136,6 +149,7 @@ export class Peregrino {
     this.alturaCoxa = r.m.perna.coxa * F;
     const manter = new Set<THREE.Object3D>([this.cajado, this.cajadoCostas]);
     if (this.lamparina) manter.add(this.lamparina);
+    if (this.peito) manter.add(this.peito.grupo);
     this.chapeu = vestirJuntas(this.j, r, manter).chapeu;
     for (const filho of [...this.cajado.children]) {
       (filho as THREE.Mesh).geometry?.dispose();
@@ -167,6 +181,68 @@ export class Peregrino {
     }
     if (this.lamparina) this.lamparina.visible = visivel;
     if (this.luzLamparina) this.luzLamparina.intensity = visivel && acesa ? 9 : 0;
+  }
+
+  private peito: { grupo: THREE.Group; luz: THREE.PointLight; nucleo: THREE.Sprite; halo: THREE.Sprite; faiscas: THREE.Points } | null = null;
+
+  /**
+   * A luz que nasce no peito na comunhão (Cristo no coração de quem O recebe): `k` vai de 0 (apagada) a 1 (no auge),
+   * `raio` é o tamanho do halo (m) e `t`, o relógio da cena (as faíscas sobem com ele). Com `k` 0 tudo some.
+   */
+  brilhoPeito(k: number, raio = 0.4, t = 0) {
+    if (k <= 0.001) {
+      if (this.peito) this.peito.grupo.visible = false;
+      return;
+    }
+    const p = (this.peito ??= this.criarPeito());
+    const m = this.montado.m;
+    // o coração: um pouco acima do meio do tronco, à esquerda do corpo (−x), rente à frente da roupa
+    p.grupo.position.set(-m.tronco.w * F * 0.12, m.tronco.h * F * 0.66, (m.tronco.d * F) / 2 + 0.03);
+    p.grupo.visible = true;
+    p.luz.intensity = 7 * k;
+    p.nucleo.scale.setScalar(0.08 + 0.1 * k);
+    (p.nucleo.material as THREE.SpriteMaterial).opacity = Math.min(1, k * 1.4);
+    p.halo.scale.setScalar(Math.max(0.05, raio * 2));
+    (p.halo.material as THREE.SpriteMaterial).opacity = 0.55 * k;
+    // as faíscas sobem do peito em espiral e somem no alto
+    const pos = p.faiscas.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const n = pos.count;
+    for (let i = 0; i < n; i++) {
+      const f = (t * 0.32 + i / n) % 1;
+      const a = i * 2.39996 + t * 1.3;
+      const r = 0.06 + f * raio * 0.7;
+      pos.setXYZ(i, Math.cos(a) * r, f * 0.9 - 0.1, Math.sin(a) * r * 0.6);
+    }
+    pos.needsUpdate = true;
+    (p.faiscas.material as THREE.PointsMaterial).opacity = 0.9 * k;
+  }
+
+  private criarPeito() {
+    const grupo = new THREE.Group();
+    const luz = new THREE.PointLight(0xffd890, 0, 3.5, 1.5);
+    const textura = texturaDeBrilho();
+    // a luz vem de dentro: passa por cima das mãos e da roupa (sem teste de profundidade), desenhada por último
+    const sprite = (cor: THREE.Color) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, color: cor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+      s.renderOrder = 10;
+      return s;
+    };
+    const nucleo = sprite(new THREE.Color(0xfff4d0).multiplyScalar(2.2));
+    const halo = sprite(new THREE.Color(0xffd27a).multiplyScalar(1.3));
+    halo.position.z = 0.05;
+    const N = 28;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const faiscas = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({ color: 0xffe6a0, size: 0.035, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }),
+    );
+    faiscas.frustumCulled = false;
+    faiscas.renderOrder = 10;
+    grupo.add(luz, halo, nucleo, faiscas);
+    grupo.visible = false;
+    this.j.tronco.add(grupo);
+    return { grupo, luz, nucleo, halo, faiscas };
   }
 
   /** Força do pulo (1 = normal, 0 = não pula): o ouro da Gula e as pedras de São Damião pesam. */
@@ -304,7 +380,7 @@ export class Peregrino {
     this.invulneravel = Math.max(0, this.invulneravel - dt);
 
     let vx = 0, vz = 0;
-    const travadoNaAcao = this.acao === 'rezando' || this.acao === 'luz' || this.acao === 'ferido' || this.acao === 'carinho';
+    const travadoNaAcao = this.acao === 'rezando' || this.acao === 'luz' || this.acao === 'ferido' || this.acao === 'carinho' || this.acao === 'comungando';
     if (this.acao === 'esquiva') {
       const P = AJUSTES.peregrino;
       const k = Math.max(0, 1 - this.tempoAcao / P.esquivaDuracao);
@@ -519,7 +595,8 @@ export class Peregrino {
     }
 
     // no nado e ao leme o cajado sai da mão e vai para as costas (com alguém carregado, as costas são da carga)
-    const costas = this.aguaK >= 0.5 || this.sentadoK >= 0.5;
+    // na comunhão também: as mãos ficam postas, o cajado não se mete entre o peregrino e o altar
+    const costas = this.aguaK >= 0.5 || this.sentadoK >= 0.5 || this.acao === 'comungando';
     this.cajado.visible = !this.cargaNasCostas && !costas;
     this.cajadoCostas.visible = !this.cargaNasCostas && costas;
 
@@ -584,6 +661,30 @@ export class Peregrino {
         cajadoRx = 1.15; // o cajado fica apoiado, inclinado para a frente
         break;
       }
+      case 'comungando': {
+        // de joelhos na grade, as mãos postas e o olhar no altar; o rosto sobe para receber a hóstia; na ação de
+        // graças, as mãos se recolhem junto ao peito e a cabeça se inclina bem; no fim, levanta-se
+        const c = this.comunhao;
+        const k = Math.min(1, t / 0.8) * (1 - c.levantar);
+        const ease = k * k * (3 - 2 * k);
+        pE = pD = -0.05 * ease;
+        jE = jD = 1.57 * ease;
+        corpoY = -this.alturaCoxa * ease;
+        const g = c.gracas * (1 - c.levantar);
+        // os braços saem e voltam junto com os joelhos (de pé, ficam como no parado)
+        const m = Math.min(1, t / 0.5) * (1 - c.levantar);
+        const mistura = (de: number, para: number) => de + (para - de) * m;
+        // na ação de graças as mãos postas descem e se recolhem junto ao corpo (o peito fica à mostra para a luz)
+        bE = mistura(bE, -0.95 + 0.3 * g);
+        bD = mistura(bD, -0.95 + 0.3 * g);
+        bEz = mistura(bEz, 0.42 + 0.04 * g);
+        bDz = mistura(bDz, -0.42 - 0.04 * g);
+        corpoRx = 0.1 * g * ease;
+        cabecaRx = (0.05 - 0.2 * c.receber * (1 - c.gracas) + 0.36 * g) * ease;
+        cabecaRy = 0;
+        cajadoRx = 1.15 * ease;
+        break;
+      }
       case 'esquiva':
         corpoRx = Math.min(1, t / 0.45) * Math.PI * 2;
         pE = pD = -1.2;
@@ -636,6 +737,25 @@ export class Peregrino {
       this.j.corpo.position.y = -0.85 - 0.3 + 0.3 * Math.cos(Math.min(1, t / 0.45) * Math.PI * 2);
     } else aplicarCorpo(this.j, pose, dt);
   }
+}
+
+let brilho: THREE.Texture | null = null;
+/** Um disco de luz que esmaece do centro para a borda (a luz do peito), desenhado uma vez. */
+function texturaDeBrilho() {
+  if (brilho) return brilho;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)');
+  r.addColorStop(0.25, 'rgba(255,255,255,0.6)');
+  r.addColorStop(0.6, 'rgba(255,255,255,0.15)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  brilho = new THREE.CanvasTexture(c);
+  brilho.colorSpace = THREE.SRGBColorSpace;
+  return brilho;
 }
 
 export function girarPara(atual: number, alvo: number, passo: number) {

@@ -98,6 +98,19 @@ export interface Capela {
     gradeConfissao: THREE.Vector3;
     /** Onde fica o padre (atrás da grade). */
     padre: THREE.Vector3;
+    /**
+     * A comunhão (src/sistemas/Comunhao.ts): onde o peregrino se ajoelha, diante do lance direito da grade (a abertura
+     * do meio fica livre para o padre), e onde o padre para, do outro lado da grade, de frente para ele.
+     */
+    joelhoComunhao: THREE.Vector3;
+    padreComunhao: THREE.Vector3;
+    /** Onde o padre faz a genuflexão e pega a hóstia, ao lado do sacrário (virado para ele, −x). */
+    genuflexao: THREE.Vector3;
+    /**
+     * O caminho do padre do confessionário até o sacrário: pelo fundo, o corredor dos bancos, a abertura da grade e
+     * por fora do altar. Longe do lugar onde o peregrino se ajoelha (um teste confere a folga).
+     */
+    caminhoPadre: THREE.Vector3[];
   };
 }
 
@@ -533,6 +546,19 @@ export function construirCapela(e: EstiloCapela = ESTILO_VALE): Capela {
       joelhoConfissao: localConf(5, 5),
       gradeConfissao: localConf(9, 5),
       padre: localConf(13.5, 4.5),
+      joelhoComunhao: new THREE.Vector3(1.2, piso(), -2.65),
+      padreComunhao: new THREE.Vector3(1.2, piso(true), -3.6),
+      genuflexao: new THREE.Vector3(1.3, piso(true), -6.05),
+      // sai da frente do confessionário, passa atrás dos bancos, desce o corredor, sobe pela abertura da grade e
+      // contorna o altar e o vaso pela direita (por dentro da cadeira)
+      caminhoPadre: [
+        new THREE.Vector3(-2.5, piso(), 5.0),
+        new THREE.Vector3(0, piso(), 4.6),
+        new THREE.Vector3(0, piso(), -2.75),
+        new THREE.Vector3(0, piso(true), -3.6),
+        new THREE.Vector3(2.15, piso(true), -3.85),
+        new THREE.Vector3(2.15, piso(true), -6.05),
+      ],
     },
   };
 }
@@ -595,8 +621,18 @@ export class CapelaRegional {
   readonly joelhoConfissao: THREE.Vector3;
   readonly gradeConfissao: THREE.Vector3;
   readonly porta: THREE.Vector3;
+  /** A comunhão, já no mundo: ver `Capela.pontos`. */
+  readonly joelhoComunhao: THREE.Vector3;
+  readonly padreComunhao: THREE.Vector3;
+  readonly genuflexao: THREE.Vector3;
+  readonly caminhoPadre: THREE.Vector3[];
+  /** Onde o padre fica (no confessionário) e para onde olha, para voltar depois da comunhão. */
+  readonly lugarPadre: THREE.Vector3;
+  readonly rumoPadre = Math.PI / 2;
   readonly caixas: CaixaMundo[];
   readonly pisos: PisoMundo[];
+  /** Segundos em que a lâmpada do Santíssimo arde mais forte (a comunhão). */
+  avivarLampada = 0;
   private t = 0;
 
   constructor(estilo: EstiloCapela, readonly x: number, readonly z: number, readonly chao: number, padre: DefNpc) {
@@ -612,9 +648,33 @@ export class CapelaRegional {
     this.confessionario = noMundo(cap.pontos.confessionario);
     this.joelhoConfissao = noMundo(cap.pontos.joelhoConfissao);
     this.gradeConfissao = noMundo(cap.pontos.gradeConfissao);
-    this.padre = new Npc(padre, noMundo(cap.pontos.padre), Math.PI / 2);
+    this.joelhoComunhao = noMundo(cap.pontos.joelhoComunhao);
+    this.padreComunhao = noMundo(cap.pontos.padreComunhao);
+    this.genuflexao = noMundo(cap.pontos.genuflexao);
+    this.caminhoPadre = cap.pontos.caminhoPadre.map(noMundo);
+    this.lugarPadre = noMundo(cap.pontos.padre);
+    this.padre = new Npc(padre, this.lugarPadre, this.rumoPadre);
     cap.grupo.add(this.padre.raiz);
     this.padre.raiz.position.sub(cap.grupo.position); // o padre fica dentro do grupo da capela
+  }
+
+  /** O chão da capela em (x, z) do mundo: o piso elevado ou o chão em volta. */
+  chaoEm = (x: number, z: number) => this.piso(x, z) ?? this.chao;
+
+  /**
+   * Leva o padre um passo em direção a `destino` (no mundo). Ele mora dentro do grupo da capela: a posição dele é do
+   * mundo, a da raiz é relativa ao grupo. Devolve true quando chega.
+   */
+  andarPadre(destino: THREE.Vector3, dt: number, vel = 1.25) {
+    const chegou = this.padre.andarPara(destino, dt, this.chaoEm, vel);
+    this.padre.raiz.position.sub(this.capela.grupo.position);
+    return chegou;
+  }
+
+  /** Põe o padre num ponto do mundo, virado para `rumo`. */
+  colocarPadre(p: THREE.Vector3, rumo: number) {
+    this.padre.colocar(p, rumo);
+    this.padre.raiz.position.sub(this.capela.grupo.position);
   }
 
   get grupo() {
@@ -629,7 +689,9 @@ export class CapelaRegional {
     const perto = Math.hypot(jogador.x - this.x, jogador.z - this.z) < 30;
     const [nave, sac] = this.capela.luzes;
     nave.intensity = perto ? 9 : 0;
-    sac.intensity = perto ? 1.4 + Math.sin(this.t * 7) * 0.15 + Math.sin(this.t * 17) * 0.1 : 0;
+    this.avivarLampada = Math.max(0, this.avivarLampada - dt);
+    const aviva = Math.min(1, this.avivarLampada) * 2.2;
+    sac.intensity = perto ? 1.4 + aviva + Math.sin(this.t * 7) * 0.15 + Math.sin(this.t * 17) * 0.1 : 0;
   }
 
   /** Altura do piso elevado em (x, z), ou null fora dele. */

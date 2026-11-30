@@ -25,11 +25,23 @@ export class SistemaCameras extends Parte {
     const noHospital = !!hosp && hosp.dentro(this.ctx.peregrino.pos);
     hosp?.mostrarTelhado(!noHospital);
     const dentro = naCapela || noHospital;
+    // os ritos têm planos próprios, baixos (a confissão e a comunhão)
+    const plano = this.ctx.comunhao.plano();
+    const rito = this.ctx.sacramentos.emConfissao || !!plano;
     if (this.ctx.area.id !== 'cripta') {
-      this.ctx.camera.subirAoBater = dentro && !this.ctx.sacramentos.emConfissao;
-      this.ctx.camera.arfagemMin = dentro && !this.ctx.sacramentos.emConfissao ? 0.35 : ARFAGEM_LIVRE;
+      this.ctx.camera.subirAoBater = dentro && !rito;
+      this.ctx.camera.arfagemMin = dentro && !rito ? 0.35 : ARFAGEM_LIVRE;
     }
-    if (this.ctx.sacramentos.emConfissao) {
+    // de joelhos na grade, a câmera segue o peito, não o alto da cabeça de quem está de pé
+    this.ctx.camera.alturaFoco += ((plano ? 0.95 : 1.55) - this.ctx.camera.alturaFoco) * Math.min(1, dt * 3);
+    if (plano) {
+      // a comunhão: de lado e baixo, do lado do corredor; na ação de graças, de frente e chegando ao peito
+      const cam = this.ctx.camera;
+      cam.guinada += angulo(plano.guinada - cam.guinada) * Math.min(1, dt * 2.5);
+      cam.arfagem += (plano.arfagem - cam.arfagem) * Math.min(1, dt * 2.5);
+      cam.distancia += (plano.distancia - cam.distancia) * Math.min(1, dt * 2);
+      cam.elevacaoMira = 0.15;
+    } else if (this.ctx.sacramentos.emConfissao) {
       // de fora da abertura do confessionário, de lado, à altura de quem está ajoelhado
       this.ctx.camera.guinada = Math.PI / 2 + 0.35;
       this.ctx.camera.arfagem = 0.12;
@@ -156,4 +168,9 @@ export class SistemaCameras extends Parte {
     else olhar.x += 0.28 * dist;
     cam.lookAt(olhar);
   }
+}
+
+/** O ângulo entre −π e π (o caminho mais curto até ele). */
+function angulo(a: number) {
+  return Math.atan2(Math.sin(a), Math.cos(a));
 }

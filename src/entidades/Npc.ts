@@ -106,6 +106,8 @@ export class Npc {
   andando = false;
   /** Não vira o corpo para ninguém (quem está deitado num leito). */
   fixo = false;
+  /** Não procura o peregrino com a cabeça: olha para a frente (o padre no rito da comunhão). */
+  semOlhar = false;
   private t = Math.random() * 10;
   private rumoBase: number;
   private alturaPescoco: number;
@@ -223,7 +225,7 @@ export class Npc {
     const alvoCorpo = this.andando || this.fixo ? this.rumoBase : this.falando ? paraJogador : perto ? this.rumoBase + angulo(paraJogador - this.rumoBase) * 0.5 : this.rumoBase;
     this.raiz.rotation.y += angulo(alvoCorpo - this.raiz.rotation.y) * Math.min(1, dt * (this.falando ? 4 : 2));
     const cabeca = this.humano.cabeca;
-    const alvoCabeca = perto ? THREE.MathUtils.clamp(angulo(paraJogador - this.raiz.rotation.y), -LIMITE_CABECA, LIMITE_CABECA) : Math.sin(this.t * 0.4) * 0.25;
+    const alvoCabeca = this.semOlhar ? 0 : perto ? THREE.MathUtils.clamp(angulo(paraJogador - this.raiz.rotation.y), -LIMITE_CABECA, LIMITE_CABECA) : Math.sin(this.t * 0.4) * 0.25;
     this.olharY += (alvoCabeca - this.olharY) * Math.min(1, dt * 5);
     // respiração e os gestos de conversa (a cabeça soma o gesto ao olhar)
     this.humano.corpo.scale.y = 1 + Math.sin(this.t * 1.6) * 0.008;
