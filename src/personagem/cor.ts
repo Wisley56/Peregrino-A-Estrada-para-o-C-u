@@ -2,7 +2,8 @@
 export function misturar(a: number, b: number, t: number) {
   const ca = [(a >> 16) & 255, (a >> 8) & 255, a & 255];
   const cb = [(b >> 16) & 255, (b >> 8) & 255, b & 255];
-  const c = ca.map((v, i) => Math.round(v + (cb[i] - v) * t));
+  // t fora de 0..1 extrapola (clarear com `sombra(c, -t)`): sem limitar, o canal estoura e muda de cor
+  const c = ca.map((v, i) => Math.min(255, Math.max(0, Math.round(v + (cb[i] - v) * t))));
   return (c[0] << 16) | (c[1] << 8) | c[2];
 }
 

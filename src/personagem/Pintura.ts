@@ -167,20 +167,4 @@ export class Pintura {
     }
     return this;
   }
-
-  /**
-   * Para portar desenhos na escala antiga (o voxel de 8,5 cm): cada voxel grosso vira um bloco 2 × 2 × 2.
-   */
-  readonly grosso = {
-    ponto: (x: number, y: number, z: number, cor: number | null, mat: Mat = Mat.Tecido) => {
-      if (cor === null) {
-        for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) this.apagar(2 * x + i, 2 * y + j, 2 * z + k);
-      } else this.caixa(2 * x, 2 * y, 2 * z, 2, 2, 2, cor, mat);
-      return this.grosso;
-    },
-    caixa: (x: number, y: number, z: number, w: number, h: number, d: number, cor: number | null, mat: Mat = Mat.Tecido) => {
-      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) for (let k = z; k < z + d; k++) this.grosso.ponto(i, j, k, cor, mat);
-      return this.grosso;
-    },
-  };
 }

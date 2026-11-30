@@ -6,7 +6,7 @@ import { Npc, type DefNpc } from '../entidades/Npc';
 import { JULIO, soldado } from '../entidades/Romanos';
 import { Sombra } from '../entidades/Sombra';
 import type { FonteMapa } from '../ui/Minimapa';
-import { figurinoDoPovo } from '../voxel/Humano';
+import { figurinoDoPovo } from '../personagem/Figurino';
 import type { Area } from './Area';
 import { Chuva } from './Chuva';
 import { BORDA_PAREDE, CABINE, MASTRO, MEIO_COMPRIMENTO, anfora, ancora, bote, bordaEm, convesEm, meiaLarguraConves, navioAlexandrino, sacoDeTrigo } from './NavioModelos';
@@ -180,7 +180,7 @@ export class Tempestade implements Area {
       const b = npc(k === 0 ? doNavio(MARINHEIROS[0], 'navio_marinheiro') : marujo(k * 2 + 1, peles[k * 2 + 1], roupas[k * 2 + 1]));
       this.brigas.push([a, b]);
     }
-    npc({ id: 'navio_marinheiro_velho', falante: 'marinheiro', no: 'navio_marinheiro', rotulo: 'F: falar com o marinheiro', visual: { ...figurinoDoPovo(733, 'pobre'), genero: 'm', idade: 'idoso', barba: 'longa', acessorio: undefined } });
+    npc({ id: 'navio_marinheiro_velho', falante: 'marinheiro', no: 'navio_marinheiro', rotulo: 'F: falar com o marinheiro', visual: figurinoDoPovo(733, 'pobre', { genero: 'm', idade: 'idoso', barba: 'longa', acessorio: undefined }) });
 
     this.chegada = this.local(1.6, MASTRO.z + 1.2);
   }

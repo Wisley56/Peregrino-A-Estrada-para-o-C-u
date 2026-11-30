@@ -3,12 +3,13 @@
  * boneco. Ver DEVELOPER.md, seção "Personagem".
  */
 export type Genero = 'm' | 'f';
-export type Idade = 'jovem' | 'adulto' | 'idoso';
+/** A criança só existe nos NPCs: o peregrino começa jovem e o jogo o envelhece. */
+export type Idade = 'crianca' | 'jovem' | 'adulto' | 'idoso';
 export type Compleicao = 'magro' | 'medio' | 'forte';
 export type Epoca = 'antigo' | 'moderno' | 'atemporal';
 
-/** Onde uma peça se veste. Cada encaixe leva no máximo uma peça. */
-export type Encaixe = 'tronco' | 'porCima' | 'pernas' | 'pes' | 'cabeca' | 'olhos' | 'orelhas' | 'pescoco' | 'pulsoE' | 'pulsoD' | 'costas';
+/** Onde uma peça se veste. Cada encaixe leva no máximo uma peça. `maoE`/`maoD`: o que a mão segura; `aureola`: só santos. */
+export type Encaixe = 'tronco' | 'porCima' | 'pernas' | 'pes' | 'cabeca' | 'olhos' | 'orelhas' | 'pescoco' | 'pulsoE' | 'pulsoD' | 'costas' | 'maoE' | 'maoD' | 'aureola';
 
 /** As malhas do boneco, uma por articulação (o chapéu é à parte para balançar). */
 export type Parte = 'coxaE' | 'canelaE' | 'coxaD' | 'canelaD' | 'tronco' | 'cabeca' | 'chapeu' | 'bracoE' | 'bracoD';
@@ -21,7 +22,8 @@ export interface PecaVestida {
   cores: number[];
 }
 
-export type TipoMarca = 'pinta' | 'sinal' | 'cicatriz';
+/** `estigma`: as chagas de São Francisco (só NPCs; o pincel da criação não oferece). */
+export type TipoMarca = 'pinta' | 'sinal' | 'cicatriz' | 'estigma';
 export type AreaSardas = 'nariz' | 'rosto' | 'rostoBracos';
 
 /** Uma marca posta à mão na pele: a parte do corpo e o voxel (em coordenadas da parte). */

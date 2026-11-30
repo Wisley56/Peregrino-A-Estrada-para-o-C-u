@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Modelo, variar } from '../voxel/Modelo';
-import { montarHumano, type Figurino } from '../voxel/Humano';
+import { montarFigurino, type Figurino } from '../personagem/Figurino';
 import { Npc, type DefNpc } from '../entidades/Npc';
 
 /**
@@ -422,7 +422,7 @@ export function construirCapela(e: EstiloCapela = ESTILO_VALE): Capela {
   pedestal.caixa(0, 0, 0, 6, 1, 6, v(e.marmore, 0.03)).caixa(1, 1, 1, 4, 4, 4, v(0xcfc6b4, 0.03)).caixa(0, 5, 0, 6, 1, 6, v(e.marmore, 0.03));
   const imagem = (f: Figurino, x: number, rot: number) => {
     por(pedestal.malha(M, [3, 0, 3]), x, piso(), -2.1);
-    const h = montarHumano(f);
+    const h = montarFigurino(f);
     h.raiz.scale.setScalar(0.62);
     por(h.raiz, x, piso() + 0.75, -2.1, rot);
     caixas.push({ x0: x - 0.4, x1: x + 0.4, z0: -2.5, z1: -1.7, topo: 3 });

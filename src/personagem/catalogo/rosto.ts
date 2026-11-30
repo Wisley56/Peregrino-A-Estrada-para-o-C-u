@@ -244,6 +244,21 @@ function barba(p: Pintura, cor: number, mat: Mat, o: { costeleta: number; cheia?
   for (let x = 3; x < w - 3; x++) for (let zz = d - 5; zz <= d; zz++) p.ponto(x, -1, zz, cor, mat);
 }
 
+/** A barba cheia e o comprimento que desce do queixo pelo peito, afinando (`ondas`: as pontas irregulares). */
+function barbaLonga(p: Pintura, comp: number, ondas = false) {
+  barba(p, p.v.corPelos, Mat.Cabelo, { costeleta: 7, cheia: true });
+  const { w, d } = p.m.cabeca;
+  const escura = sombra(p.v.corPelos, 0.18);
+  for (let k = 2; k <= comp; k++) {
+    const recuo = 2 + Math.floor((k * 3) / comp);
+    for (let x = recuo; x < w - recuo; x++) {
+      if (ondas && k > comp - 3 && (x * 7 + k * 3) % 5 === 0) continue;
+      const cor = (x + k) % 4 === 0 ? escura : p.v.corPelos;
+      p.ponto(x, -k, d, cor, Mat.Cabelo).ponto(x, -k, d - 1, cor, Mat.Cabelo);
+    }
+  }
+}
+
 const porFazer = (p: Pintura) => misturar(p.v.corPelos, p.v.corPele, 0.5);
 
 export const BARBAS: OpcaoRosto[] = [
@@ -259,6 +274,8 @@ export const BARBAS: OpcaoRosto[] = [
   { id: 'por_fazer', nome: 'Por fazer', pintar: (p) => barba(p, porFazer(p), Mat.Pele, { costeleta: 5 }) },
   { id: 'curta', nome: 'Curta', pintar: (p) => barba(p, p.v.corPelos, Mat.Cabelo, { costeleta: 6 }) },
   { id: 'cheia', nome: 'Cheia', pintar: (p) => barba(p, p.v.corPelos, Mat.Cabelo, { costeleta: 7, cheia: true }) },
+  { id: 'longa', nome: 'Longa', pintar: (p) => barbaLonga(p, 6) },
+  { id: 'ermitao', nome: 'De ermitão', pintar: (p) => barbaLonga(p, 10, true) },
   {
     id: 'contorno', nome: 'Contorno',
     pintar: (p) => barba(p, p.v.corPelos, Mat.Cabelo, { costeleta: 6, contorno: true }),

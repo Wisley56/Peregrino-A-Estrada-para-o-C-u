@@ -9,7 +9,9 @@ import { Sombra } from '../entidades/Sombra';
 import type { Povoamento } from '../fauna/Fauna';
 import type { FonteMapa } from '../ui/Minimapa';
 import { deitado } from '../entidades/Enfermos';
-import { figurinoDoPovo, montarHumano, type Figurino } from '../voxel/Humano';
+import { figurinoDoPovo, montarFigurino, type Figurino } from '../personagem/Figurino';
+import { F, alturaQuadril } from '../personagem/Medidas';
+import { pontaDaMao } from '../personagem/Npcs';
 import { variar } from '../voxel/Modelo';
 import type { Area } from './Area';
 import { Juntador } from './BahiaModelos';
@@ -248,8 +250,8 @@ export class Malta implements Area {
     npc(deMalta(MARINHEIROS[0], 'malta_marinheiro'));
     npc(deMalta(MARINHEIROS[1], 'malta_marinheiro'));
     for (let k = 0; k < 4; k++) {
-      const fig = figurinoDoPovo(1700 + k * 13, 'pobre');
-      npc({ id: `malta_naufrago_${k}`, falante: 'marinheiro', no: 'malta_naufrago', rotulo: 'F: falar com o náufrago', visual: { ...fig, genero: 'm', acessorio: undefined } });
+      const fig = figurinoDoPovo(1700 + k * 13, 'pobre', { genero: 'm', acessorio: undefined });
+      npc({ id: `malta_naufrago_${k}`, falante: 'marinheiro', no: 'malta_naufrago', rotulo: 'F: falar com o náufrago', visual: fig });
     }
     for (const m of MORADORES) this.moradores.push(npc(deMalta(m)));
     this.publio = npc(deMalta(PUBLIO));
@@ -261,7 +263,7 @@ export class Malta implements Area {
     this.meninoDeitado = new THREE.Group();
     {
       const fig = MENINO.visual as Figurino;
-      this.meninoDeitado.add(esteira(), deitado(montarHumano(fig), fig, 0.1));
+      this.meninoDeitado.add(esteira(), deitado(montarFigurino(fig), 0.1));
       this.grupo.add(this.meninoDeitado);
     }
 
@@ -291,8 +293,8 @@ export class Malta implements Area {
     // o feixe que Paulo traz na mão e a víbora (escondida até a cena)
     this.feixeDePaulo = feixeDeGravetos(99);
     this.feixeDePaulo.rotation.set(0, Math.PI / 2, 0.3);
-    this.feixeDePaulo.position.set(0, -0.62, 0.42);
-    this.paulo.humano.bracoD?.add(this.feixeDePaulo);
+    this.feixeDePaulo.position.copy(this.maoDePaulo());
+    this.paulo.humano.bracoD.add(this.feixeDePaulo);
     this.cobra = vibora();
     this.cobra.visible = false;
     this.grupo.add(this.cobra);
@@ -896,24 +898,31 @@ export class Malta implements Area {
     });
     this.luzFogo.intensity = (3 + 6 * k) * (0.9 + Math.sin(this.t * 13) * 0.08);
 
-    // Paulo impondo as mãos sobre o pai de Públio (At 28,8)
-    const bd = this.paulo.humano.bracoD, be = this.paulo.humano.bracoE;
-    if (this.pauloImpondo && bd && be) {
-      const ergue = -1.0 + Math.sin(this.t * 1.4) * 0.05;
-      bd.rotation.x += (ergue - bd.rotation.x) * Math.min(1, dt * 4);
-      be.rotation.x += (ergue - be.rotation.x) * Math.min(1, dt * 4);
-    }
+    // Paulo impondo as mãos sobre o pai de Públio (At 28,8): os dois braços estendidos à frente
+    this.paulo.ajustePose = this.pauloImpondo
+      ? (pose, t) => {
+          pose.bD = pose.bE = -1.0 + Math.sin(t * 1.4) * 0.05;
+          pose.bDz = pose.bEz = 0;
+          pose.cabecaRx += 0.2;
+        }
+      : null;
     // o pai com febre: treme debaixo do cobertor
     if (this.pai.fixo) this.pai.humano.raiz.position.x = Math.sin(this.t * 31) * 0.006;
 
     this.atualizarVibora(dt);
   }
 
+  /** A ponta da mão direita de Paulo, no grupo do braço (onde vai o feixe e onde a víbora se prende). */
+  private maoDePaulo() {
+    const m = this.paulo.humano.m;
+    return m ? pontaDaMao(m).setZ(m.braco.d * F) : new THREE.Vector3(0, -0.66, 0.4);
+  }
+
   private atualizarVibora(dt: number) {
     if (this.faseVibora === 'oculta') return;
     this.tVibora += dt;
     const bd = this.paulo.humano.bracoD;
-    const mao = new THREE.Vector3(0, -0.66, 0.4);
+    const mao = this.maoDePaulo();
     if (bd) bd.localToWorld(mao);
     const c = this.cobra;
     if (this.faseVibora === 'pulando') {
@@ -1076,10 +1085,12 @@ export class Malta implements Area {
 
 /** Deita um NPC (de costas, a cabeça para -z do corpo) a `altura` do chão dele: no leito ou na esteira. */
 function deitar(n: Npc, altura: number) {
-  const s = 0.085;
+  const m = n.humano.m;
   const g = suporte(n);
   g.rotation.x = -Math.PI / 2;
-  g.position.set(0, altura + 2.5 * s, 15.5 * s);
+  // as costas (meia profundidade do tronco) no colchão; o meio do corpo a 0,34 m do lugar do NPC, sobre o leito
+  const comprimento = (alturaQuadril(m) + m.tronco.h + m.cabeca.h) * F;
+  g.position.set(0, altura + (m.tronco.d / 2) * F, 0.34 + comprimento / 2);
 }
 
 /**

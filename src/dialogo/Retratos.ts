@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Humano } from '../voxel/Humano';
+import type { Humano } from '../personagem/Npcs';
 
 /**
  * Retratos da caixa de diálogo: o rosto de cada falante, renderizado uma vez com o próprio
@@ -82,7 +82,8 @@ function desenhar(r: THREE.WebGLRenderer, h: Humano): string | null {
     r.setClearColor(corFundo, alfaFundo);
     r.shadowMap.enabled = sombras;
     destino.dispose();
-    h.raiz.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    // a geometria dos NPCs do sistema novo é do cache (src/personagem/Npcs.ts): fica
+    h.raiz.traverse((o) => (o.userData.compartilhada ? undefined : (o as THREE.Mesh).geometry?.dispose()));
   }
   return url;
 }

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { ESCALA_HUMANO, montarHumano, type Humano } from '../voxel/Humano';
-import { Modelo, variar } from '../voxel/Modelo';
+import { misturar } from '../personagem/cor';
+import { identidadeDoFigurino } from '../personagem/Figurino';
+import { montarNpc, type Humano } from '../personagem/Npcs';
+import { aplicarCorpo, aplicarMembros, poseDePasso } from '../personagem/Rig';
 
 /**
  * "Os que passam": as sombras comuns das Ruas da Bahia (docs/regioes/01-ruas-da-bahia.md, seção 3). Vultos de
@@ -9,7 +11,6 @@ import { Modelo, variar } from '../voxel/Modelo';
  * quando o peregrino passa carregando um doente, a fila para, abre caminho e levanta os olhos.
  */
 
-const S = ESCALA_HUMANO;
 const PEDRA = 0x8e8a82, PEDRA_ESCURA = 0x6a6660, PEDRA_CLARA = 0xa8a49a;
 /** Raio do corpo, para empurrar. */
 const RAIO = 0.42;
@@ -18,32 +19,30 @@ const ALCANCE_ABRIR = 7;
 /** Quanto tempo um passante desfeito pela luz leva para voltar. */
 const VOLTA = 30;
 
+/** Quantos vultos diferentes há (os outros repetem a geometria, do cache dos NPCs). */
+const VARIANTES = 6;
+
+/** Uma cor da roupa ou do rosto passada para a pedra: o claro e o escuro ficam, a cor some. */
+function emPedra(c: number) {
+  const luz = (0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255)) / 255;
+  return misturar(PEDRA_ESCURA, PEDRA_CLARA, Math.min(1, luz * 1.6));
+}
+
 function montarPassante(semente: number): Humano {
-  const tom = (k: number) => variar(PEDRA, k, semente, 0, 0.05);
-  const h = montarHumano({
-    genero: 'm', idade: 'adulto', pele: PEDRA_CLARA, penteado: 'curto', corCabelo: PEDRA_ESCURA,
-    traje: semente % 3 === 0 ? 'manto_rico' : 'tunica', cor: tom(1), cor2: PEDRA_ESCURA,
+  const v = semente % VARIANTES;
+  const id = identidadeDoFigurino({
+    genero: 'm', idade: 'adulto', pele: PEDRA_CLARA, penteado: v % 2 ? 'curto' : 'calvo', corCabelo: PEDRA_ESCURA,
+    traje: v % 3 === 0 ? 'manto_rico' : 'tunica', cor: misturar(PEDRA, PEDRA_ESCURA, v / VARIANTES), cor2: PEDRA_ESCURA,
+    // o chapéu de aba e o guarda-chuva fechado na mão direita
+    chapeu: { id: 'chapeu_feltro', cores: [PEDRA_ESCURA, 0x4e4a46] }, acessorio: 'guarda_chuva',
   });
-  // o chapéu de aba
-  const c = new Modelo()
-    .caixa(-1, 6, -1, 8, 1, 8, (x, y, z) => variar(PEDRA_ESCURA, x, y, z, 0.05))
-    .caixa(0, 7, 0, 6, 2, 6, (x, y, z) => variar(PEDRA_ESCURA, x, y, z, 0.05))
-    .caixa(0, 7, 0, 6, 1, 6, 0x4e4a46);
-  h.cabeca.add(c.malha(S, [3, 0, 3]));
-  // o guarda-chuva fechado na mão direita: o cabo curvo acima da mão, o pano enrolado e a ponteira no chão
-  if (h.bracoD) {
-    const g = new Modelo()
-      .caixa(0, 0, 0, 1, 2, 1, PEDRA_ESCURA).ponto(0, 2, 1, PEDRA_ESCURA).ponto(0, 1, 1, PEDRA_ESCURA)
-      .caixa(-1, -7, -1, 3, 7, 3, (x, y, z) => variar(0x4a4844, x, y, z, 0.05))
-      .caixa(0, -9, 0, 1, 2, 1, PEDRA_CLARA);
-    const m = g.malha(S, [0.5, 0, 0.5]);
-    m.position.set(0, -6.6 * S, 0.4 * S);
-    h.bracoD.add(m);
-  }
-  h.raiz.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) o.castShadow = true;
-  });
-  return h;
+  // tudo em pedra: as roupas, os olhos, as sobrancelhas e os lábios
+  for (const p of Object.values(id.pecas)) p!.cores = p!.cores.map(emPedra);
+  id.pecas.maoD!.cores = [0x4a4844, PEDRA_ESCURA];
+  id.rosto.corOlhos = 0x4e4a46;
+  id.rosto.corSobrancelhas = PEDRA_ESCURA;
+  id.rosto.corLabios = PEDRA_ESCURA;
+  return montarNpc(id);
 }
 
 export class Passante {
@@ -57,6 +56,8 @@ export class Passante {
   /** 0 com o vulto inteiro … 1 sumido (o desfazer e o voltar são graduais). */
   private sumico = 0;
   private fase = Math.random() * 10;
+  private balanco = 0;
+  private relogio = Math.random() * 10;
   /** O desvio para o lado quando abre caminho, e a cabeça erguida. */
   readonly desvio = new THREE.Vector3();
   olhando = 0;
@@ -90,10 +91,10 @@ export class Passante {
     const h = this.humano;
     h.raiz.scale.set(1 - this.sumico * 0.3, 1 - this.sumico * 0.9, 1 - this.sumico * 0.3);
     h.raiz.visible = this.sumico < 0.97;
-    if (andando) this.fase += dt * 6;
-    const passo = andando ? Math.sin(this.fase) : 0;
+    this.balanco += ((andando ? 1 : 0) - this.balanco) * Math.min(1, dt * 6);
+    if (this.balanco > 0.02) this.fase += dt * 2.6;
+    this.relogio += dt;
     this.raiz.position.copy(this.pos).add(this.desvio);
-    this.raiz.position.y += andando ? Math.abs(passo) * 0.03 : 0;
     let alvo = this.rumo;
     if (olharPara) alvo = Math.atan2(olharPara.x - this.raiz.position.x, olharPara.z - this.raiz.position.z);
     let d = alvo - this.raiz.rotation.y;
@@ -101,9 +102,13 @@ export class Passante {
     this.raiz.rotation.y += d * Math.min(1, dt * 5);
     // a cabeça baixa de quem não vê ninguém; erguida quando para diante do sofredor
     const cab = 0.42 * (1 - this.olhando) - 0.05 * this.olhando;
-    h.cabeca.rotation.x += (cab - h.cabeca.rotation.x) * Math.min(1, dt * 4);
-    h.bracoE?.rotation.set(-passo * 0.35, 0, 0.05);
-    h.bracoD?.rotation.set(passo * 0.25, 0, -0.05);
+    // as pernas andam; o braço do guarda-chuva quase não balança
+    const pose = poseDePasso(this.fase, this.balanco, this.relogio, false, !andando);
+    pose.bD *= 0.4;
+    pose.cabecaRx = cab;
+    pose.cabecaRy = 0;
+    aplicarMembros(h.juntas, pose, dt);
+    aplicarCorpo(h.juntas, pose, dt);
   }
 }
 

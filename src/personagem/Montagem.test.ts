@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CABELOS, PECAS, TRACOS, type Traco } from './catalogo';
 import { corValida } from './cor';
-import { ALTURAS, COMPLEICOES, copiar, identidadePadrao, normalizar, visualDe } from './Identidade';
+import { ALTURAS, COMPLEICOES, copiar, identidadePadrao, visualDe } from './Identidade';
 import { montarPeregrino, pintarParte } from './Montagem';
 import { medidas } from './Medidas';
 import type { Genero, Idade, Identidade } from './tipos';
@@ -40,21 +40,23 @@ describe('Catálogo', () => {
   });
 });
 
+// a varredura passa por todo o catálogo, um teste por corpo e idade (cada um curto: um laço de minutos trava o worker)
 describe('Montagem', { timeout: 60_000 }, () => {
-  it('monta cada peça e cada cabelo sobre os dois corpos, nas três idades', () => {
-    for (const g of GENEROS)
-      for (const idade of IDADES) {
-        for (const p of PECAS) {
-          const id = copiar(identidadePadrao(g));
-          id.pecas[p.encaixe] = { id: p.id, cores: p.cores.map((c) => c.padrao) };
-          conferir(normalizar(id), idade);
-        }
-        for (const c of CABELOS) {
-          const id = copiar(identidadePadrao(g));
-          id.cabelo.id = c.id;
-          conferir(id, idade);
-        }
-      }
+  const corpos = GENEROS.flatMap((g) => ([...IDADES, 'crianca'] as Idade[]).map((idade) => [g, idade] as const));
+  it.each(corpos)('monta cada peça e cada cabelo no corpo %s, %s (a criança é dos NPCs)', (g, idade) => {
+    const base = copiar(identidadePadrao(g));
+    base.idade = idade;
+    for (const p of PECAS) {
+      const id = copiar(base);
+      // sem normalizar: os itens só de NPC (e a mão direita) o normalizar do save tira
+      id.pecas[p.encaixe] = { id: p.id, cores: p.cores.map((c) => c.padrao) };
+      conferir(id, idade);
+    }
+    for (const c of CABELOS) {
+      const id = copiar(base);
+      id.cabelo.id = c.id;
+      conferir(id, idade);
+    }
   });
 
   it('monta cada traço do rosto e cada corpo', () => {

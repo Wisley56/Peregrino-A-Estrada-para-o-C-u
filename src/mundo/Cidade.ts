@@ -3,7 +3,7 @@ import type { Povoamento } from '../fauna/Fauna';
 import { Animal } from '../fauna/Animal';
 import { Ruido, aleatorio } from '../core/Ruido';
 import { variar } from '../voxel/Modelo';
-import { figurinoDoPovo, type Figurino } from '../voxel/Humano';
+import { figurinoDoPovo, type Figurino } from '../personagem/Figurino';
 import { Sombra } from '../entidades/Sombra';
 import { FRANCISCO } from '../entidades/Francisco';
 import { Npc, type DefNpc } from '../entidades/Npc';
@@ -130,11 +130,11 @@ export interface Pobre {
 
 const POBRES: { id: Pobre['id']; x: number; z: number; rumo: number; visual: Figurino }[] = [
   // Tomás, velho cego, junto à porta da cidade
-  { id: 'tomas', x: 4.2, z: 9.6, rumo: -Math.PI / 2, visual: { ...figurinoDoPovo(11, 'pobre'), genero: 'm', idade: 'idoso', penteado: 'capuz', barba: 'longa', acessorio: 'cajado' } },
+  { id: 'tomas', x: 4.2, z: 9.6, rumo: -Math.PI / 2, visual: figurinoDoPovo(11, 'pobre', { genero: 'm', idade: 'idoso', penteado: 'capuz', barba: 'longa', acessorio: 'cajado' }) },
   // Rita, a viúva, no canto da praça
-  { id: 'rita', x: -10.4, z: -10.6, rumo: Math.PI * 0.75, visual: { ...figurinoDoPovo(23, 'pobre'), genero: 'f', idade: 'adulto', penteado: 'veu', barba: undefined, acessorio: undefined } },
+  { id: 'rita', x: -10.4, z: -10.6, rumo: Math.PI * 0.75, visual: figurinoDoPovo(23, 'pobre', { genero: 'f', idade: 'adulto', penteado: 'veu', barba: undefined, acessorio: undefined }) },
   // Beppo, o menino, nos degraus da capela
-  { id: 'beppo', x: -22.2, z: -29.6, rumo: 0, visual: { ...figurinoDoPovo(37, 'pobre'), genero: 'm', idade: 'crianca', penteado: 'curto', barba: undefined, acessorio: undefined } },
+  { id: 'beppo', x: -22.2, z: -29.6, rumo: 0, visual: figurinoDoPovo(37, 'pobre', { genero: 'm', idade: 'crianca', penteado: 'curto', barba: undefined, acessorio: undefined }) },
 ];
 
 const suave = (a: number, b: number, x: number) => {
@@ -279,7 +279,7 @@ export class Cidade implements Area {
       w(CASEBRE.x - 4, CASEBRE.y - 2), -Math.PI / 2,
     );
     this.mercador = new Npc(
-      { id: 'mercador', falante: 'mercador', no: 'mercador', rotulo: 'F: falar com o mercador', visual: { ...figurinoDoPovo(5, 'rico'), genero: 'm', idade: 'adulto', barba: 'curta' } },
+      { id: 'mercador', falante: 'mercador', no: 'mercador', rotulo: 'F: falar com o mercador', visual: figurinoDoPovo(5, 'rico', { genero: 'm', idade: 'adulto', barba: 'curta' }) },
       w(6.5, -32.5), Math.PI * 0.85,
     );
     this.grupo.add(this.francisco.raiz, this.leproso.raiz, this.leprosoCurado.raiz, this.mercador.raiz);

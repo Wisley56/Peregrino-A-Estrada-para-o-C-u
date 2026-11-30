@@ -13,7 +13,7 @@ import { LargoDoCruzeiro, type EventosLargo } from './LargoDoCruzeiro';
 import type { DefNpc } from '../entidades/Npc';
 import { ENFERMOS, corpoDoEnfermo, type DefEnfermo } from '../entidades/Enfermos';
 import { FilaDePassantes } from '../entidades/Passantes';
-import { figurinoDoPovo } from '../voxel/Humano';
+import { figurinoDoPovo } from '../personagem/Figurino';
 import type { Alvo, Area } from './Area';
 import { malhaDeColunas } from './Terreno';
 import type { FonteMapa } from '../ui/Minimapa';
@@ -799,7 +799,7 @@ export class BahiaBaixa extends MapaDaBahia {
     this.circulos.push(this.circuloDulce);
     // o dono da casa: homem de posses, de terno claro e chapéu
     this.dono = new Npc(
-      { id: 'dono_casa', falante: 'dono_casa', no: 'bahia_dono_depois', rotulo: 'F: falar com o dono da casa', visual: { ...figurinoDoPovo(77, 'rico'), genero: 'm', idade: 'adulto', barba: 'curta' } },
+      { id: 'dono_casa', falante: 'dono_casa', no: 'bahia_dono_depois', rotulo: 'F: falar com o dono da casa', visual: figurinoDoPovo(77, 'rico', { genero: 'm', idade: 'adulto', barba: 'curta' }) },
       this.w(CASA.x + 4.6, CASA.y + 1.2), -Math.PI / 2,
     );
     this.grupo.add(this.dono.raiz);

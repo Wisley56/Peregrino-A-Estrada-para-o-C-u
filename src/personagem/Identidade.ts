@@ -5,7 +5,7 @@
  * `normalizar` aceita qualquer coisa (o save antigo, um save mexido à mão) e devolve uma identidade válida: o formato
  * da primeira versão (índices de cor, roupa inteiriça, chapéu sim/não) é convertido peça a peça.
  */
-import { CABELOS, ORDEM_ENCAIXES, TRACOS, type Traco, cabelo as defCabelo, peca as defPeca } from './catalogo';
+import { CABELOS, ORDEM_ENCAIXES, TRACOS, type Traco, cabelo as defCabelo, doJogador, peca as defPeca } from './catalogo';
 import { CABELOS_V1, FIXAS, PELES_V1, ROUPAS_V1 } from './catalogo/cores';
 import { corValida, misturar, sombra } from './cor';
 import type { AreaSardas, Compleicao, Encaixe, Genero, Idade, Identidade, Marca, PecaVestida, Rosto, TipoMarca } from './tipos';
@@ -13,7 +13,7 @@ import { PARTES } from './tipos';
 
 export type * from './tipos';
 
-export const NOMES_IDADE: Record<Idade, string> = { jovem: 'Jovem', adulto: 'Adulto', idoso: 'Idoso' };
+export const NOMES_IDADE: Record<Idade, string> = { crianca: 'Criança', jovem: 'Jovem', adulto: 'Adulto', idoso: 'Idoso' };
 
 /** Sugestões de nomes bíblicos e de santos. */
 export const NOMES_SUGERIDOS: Record<Genero, string[]> = {
@@ -177,7 +177,8 @@ export function normalizar(entrada: unknown): Identidade {
   const pe = (id.pecas ?? {}) as Partial<Record<Encaixe, PecaVestida>>;
   for (const e of ORDEM_ENCAIXES) {
     const def = defPeca(pe[e]?.id);
-    if (def && def.encaixe === e) pecas[e] = vestir(def.id, Array.isArray(pe[e]!.cores) ? pe[e]!.cores : undefined);
+    // os itens só de NPC (auréola, mitra, báculo…) e a mão do cajado não vão para o peregrino
+    if (def && def.encaixe === e && doJogador(def)) pecas[e] =vestir(def.id, Array.isArray(pe[e]!.cores) ? pe[e]!.cores : undefined);
   }
   // o essencial não pode faltar: o tronco, as pernas (se o tronco não as cobre) e os pés
   if (!pecas.tronco) pecas.tronco = base.pecas.tronco;

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { IdFalante } from '../dialogo/Falantes';
 import { registrarRetrato } from '../dialogo/Retratos';
-import { ESCALA_HUMANO, montarHumano, type Figurino, type Humano } from '../voxel/Humano';
+import { montarFigurino, type Figurino } from '../personagem/Figurino';
+import { F, alturaQuadril } from '../personagem/Medidas';
+import type { Humano } from '../personagem/Npcs';
 
 /**
  * Os esquecidos das Ruas da Bahia: os doentes que a cidade deixou cair e que o peregrino recolhe, um por um,
@@ -53,29 +55,28 @@ export const enfermo = (id: string) => ENFERMOS.find((e) => e.id === id);
 
 /** Os retratos da caixa de diálogo (o rosto de pé de cada um). */
 export function registrarRetratosDosEnfermos() {
-  for (const e of ENFERMOS) registrarRetrato(e.falante, () => montarHumano(e.figurino));
+  for (const e of ENFERMOS) registrarRetrato(e.falante, () => montarFigurino(e.figurino));
 }
 
-/** O voxel efetivo (m) de um humano montado com a ficha, já com a escala extra `f`. */
-const voxelDe = (f: Figurino, extra = 1) => ESCALA_HUMANO * (f.idade === 'crianca' ? 0.7 : 1) * extra;
+/** Para que lado o braço abre (+1 o direito, em +x; −1 o esquerdo). */
+const lado = (b: THREE.Object3D) => Math.sign(b.position.x);
 
 /**
  * Nas costas de quem carrega (o peregrino): de pé atrás dele, os braços por cima dos ombros e a cabeça caída de
- * lado. O pivô do humano é nos pés, então ele não se inclina (o tronco entraria no peregrino); a altura põe os
- * ombros de quem é carregado logo acima dos do peregrino (1,56 m) e as costas dele a 6 cm do tronco (0,21 m).
- * Adultos vão um pouco menores (0,8): magros da doença, e sem isso a cabeça passaria muito do chapéu.
- * O grupo devolvido vai na origem do corpo do peregrino.
+ * lado. O pivô do humano é nos pés, então ele não se inclina (o tronco entraria no peregrino). A origem do grupo é a
+ * linha dos ombros de quem carrega (o `Peregrino` o põe lá): os ombros de quem vai nas costas ficam um pouco acima,
+ * e as costas dele a 6 cm do tronco do peregrino (0,21 m). Adultos vão um pouco menores (0,8): magros da doença, e
+ * sem isso a cabeça passaria muito do chapéu.
  */
 export function nasCostas(h: Humano, f: Figurino): THREE.Group {
+  const m = h.m;
   const extra = f.idade === 'crianca' ? 1 : 0.8;
-  const s = voxelDe(f, extra);
+  const ombro = (alturaQuadril(m) + m.bracoY) * F * extra;
   h.raiz.scale.setScalar(extra);
-  h.raiz.position.set(0, 1.56 - 17 * s, -(0.2125 + 2.5 * s + 0.06));
+  h.raiz.position.set(0, 0.04 - ombro, -(0.2125 + (m.tronco.d / 2) * F * extra + 0.06));
   h.raiz.rotation.x = -0.04;
-  h.bracoD?.rotation.set(-1.45, 0, 0.22);
-  h.bracoE?.rotation.set(-1.45, 0, -0.22);
+  for (const b of [h.bracoD, h.bracoE]) b.rotation.set(-1.45, 0, -0.22 * lado(b));
   h.cabeca.rotation.set(0.04, 0.35, 0.22);
-  h.corpo.castShadow = true;
   const g = new THREE.Group();
   g.add(h.raiz);
   return g;
@@ -83,16 +84,16 @@ export function nasCostas(h: Humano, f: Figurino): THREE.Group {
 
 /**
  * Deitado de costas sobre algo de altura `base` (a esteira tem 0,25 m), centrado no grupo e ao longo de z, com a
- * cabeça para -z. O corpo mede 23 voxels (pés ao alto da cabeça).
+ * cabeça para -z e o rosto virado de lado.
  */
-export function deitado(h: Humano, f: Figurino, base = 0.25): THREE.Group {
-  const s = voxelDe(f);
+export function deitado(h: Humano, base = 0.25): THREE.Group {
+  const m = h.m;
+  const altura = (alturaQuadril(m) + m.tronco.h + m.cabeca.h) * F;
+  // deitado, o "para trás" do corpo vira o "para baixo": as costas (meia profundidade do tronco) encostam na base
   h.raiz.rotation.x = -Math.PI / 2;
-  h.raiz.position.set(0, base + 2.5 * s, 11.5 * s);
+  h.raiz.position.set(0, base + (m.tronco.d / 2) * F, altura / 2);
   h.cabeca.rotation.y = 0.5;
-  h.bracoD?.rotation.set(0, 0, 0.12);
-  h.bracoE?.rotation.set(0, 0, -0.12);
-  h.corpo.castShadow = true;
+  for (const b of [h.bracoD, h.bracoE]) b.rotation.set(0, 0, 0.12 * lado(b));
   const g = new THREE.Group();
   g.add(h.raiz);
   return g;
@@ -100,6 +101,6 @@ export function deitado(h: Humano, f: Figurino, base = 0.25): THREE.Group {
 
 /** O corpo de um enfermo numa pose. */
 export function corpoDoEnfermo(e: DefEnfermo, pose: 'costas' | 'deitado', base = 0.25) {
-  const h = montarHumano(e.figurino);
-  return pose === 'costas' ? nasCostas(h, e.figurino) : deitado(h, e.figurino, base);
+  const h = montarFigurino(e.figurino);
+  return pose === 'costas' ? nasCostas(h, e.figurino) : deitado(h, base);
 }

@@ -1,4 +1,4 @@
-import { figurinoDoPovo, type Figurino } from '../voxel/Humano';
+import { figurinoDoPovo, type Figurino } from '../personagem/Figurino';
 import type { DefNpc } from './Npc';
 
 /**
@@ -39,8 +39,8 @@ export const MARINHEIROS: DefNpc[] = [
 
 /** Os outros presos que o centurião leva a Roma (At 27,1). */
 export const PRESOS: DefNpc[] = [
-  { id: 'preso_1', falante: 'preso', no: 'creta_preso', rotulo: 'F: falar com o preso', visual: { ...figurinoDoPovo(901, 'pobre'), genero: 'm', acessorio: undefined } },
-  { id: 'preso_2', falante: 'preso', no: 'creta_preso', rotulo: 'F: falar com o preso', visual: { ...figurinoDoPovo(917, 'pobre'), genero: 'm', acessorio: undefined } },
+  { id: 'preso_1', falante: 'preso', no: 'creta_preso', rotulo: 'F: falar com o preso', visual: figurinoDoPovo(901, 'pobre', { genero: 'm', acessorio: undefined }) },
+  { id: 'preso_2', falante: 'preso', no: 'creta_preso', rotulo: 'F: falar com o preso', visual: figurinoDoPovo(917, 'pobre', { genero: 'm', acessorio: undefined }) },
 ];
 
 /** Os pescadores de Bons Portos, que conhecem o vento que desce das montanhas. */
@@ -63,10 +63,10 @@ export const PADEIRA: DefNpc = {
 
 /** A gente de Laseia: o vendedor da praça, a mulher da fonte, o velho do pórtico e o guarda da porta. */
 export const GENTE_DE_LASEIA: DefNpc[] = [
-  { id: 'laseia_mercador', falante: 'laseiano', no: 'creta_laseia_mercador', rotulo: 'F: falar com o morador', visual: { ...figurinoDoPovo(1201, 'rico'), genero: 'm' } },
-  { id: 'laseia_fonte', falante: 'laseiana', no: 'creta_laseia_fonte', rotulo: 'F: falar com a moradora', visual: { ...figurinoDoPovo(1213, 'povo'), genero: 'f', penteado: 'veu', acessorio: 'cesto' } },
-  { id: 'laseia_velho', falante: 'laseiano', no: 'creta_laseia_velho', rotulo: 'F: falar com o morador', visual: { ...figurinoDoPovo(1229, 'povo'), genero: 'm', idade: 'idoso', barba: 'longa', acessorio: 'cajado' } },
-  { id: 'laseia_guarda', falante: 'laseiano', no: 'creta_laseia_guarda', rotulo: 'F: falar com o morador', visual: { ...figurinoDoPovo(1237, 'povo'), genero: 'm', idade: 'adulto', traje: 'tunica', cor: 0x6a5a48, acessorio: 'cajado' } },
+  { id: 'laseia_mercador', falante: 'laseiano', no: 'creta_laseia_mercador', rotulo: 'F: falar com o morador', visual: figurinoDoPovo(1201, 'rico', { genero: 'm' }) },
+  { id: 'laseia_fonte', falante: 'laseiana', no: 'creta_laseia_fonte', rotulo: 'F: falar com a moradora', visual: figurinoDoPovo(1213, 'povo', { genero: 'f', penteado: 'veu', acessorio: 'cesto' }) },
+  { id: 'laseia_velho', falante: 'laseiano', no: 'creta_laseia_velho', rotulo: 'F: falar com o morador', visual: figurinoDoPovo(1229, 'povo', { genero: 'm', idade: 'idoso', barba: 'longa', acessorio: 'cajado' }) },
+  { id: 'laseia_guarda', falante: 'laseiano', no: 'creta_laseia_guarda', rotulo: 'F: falar com o morador', visual: figurinoDoPovo(1237, 'povo', { genero: 'm', idade: 'adulto', traje: 'tunica', cor: 0x6a5a48, acessorio: 'cajado' }) },
 ];
 
 /** O pastor das cabras, nas encostas do norte. */

@@ -203,8 +203,7 @@ O que é conteúdo ou número fica em dados tipados, não espalhado pelo código
 
 ```
 src/
-  voxel/     Malha (greedy meshing e AO embutido), Vox (leitor .vox do MagicaVoxel/Veloren), Modelo (voxels por código),
-             Humano (gente do povo montada a partir de um figurino)
+  voxel/     Malha (greedy meshing e AO embutido), Vox (leitor .vox do MagicaVoxel/Veloren), Modelo (voxels por código)
   dialogos/  roteiros Ink (.ink): peregrino.ink inclui um arquivo por região
   dialogo/   Dialogos (executa o Ink), Falantes (quem fala e com que estilo), Retratos (rostos da caixa de diálogo)
   mundo/     Area (interface comum), Terreno, Oceano, Mundo (o Vale), Creta (com CretaModelos e NavioModelos), Cripta, Deserto, PocoMeioDia, Cidade (a Cidade Dourada),
@@ -241,6 +240,7 @@ tools/vite-plugin-ink.ts compila os roteiros Ink no build
 tools/fauna-veloren.mjs  importa a fauna do Veloren (modelos e montagem)
 tools/verificar-build.mjs confere que o modo dev não foi para o build
 tools/capturar-criacao.mjs tira a foto da criação para o README
+tools/capturar-deserto.mjs tira a foto do deserto (com Santo Antão) para o README
 ```
 
 ## Saves e preferências
@@ -696,10 +696,10 @@ feita em `trocarArea`. O idoso fica para o final. `?idade=` continua forçando a
   o Mercado Modelo, o convento e o galinheiro. A colina do Bonfim tem o gradil de fitas em toda a volta e o paredão
   coberto de fitas (`muroDeFitas`). Tudo é juntado em blocos de 40 m (`Juntador`). Paredes de cor lisa,
   para o greedy juntar as faces (cerca de 470 mil triângulos na Baixa).
-- **Irmã Dulce** (`entidades/Dulce.ts`): `montarDulce(comMenino)` monta um `Humano` com a cabeça própria (touca branca,
-  véu azul-marinho, rosto com as rugas finas e o sorriso) e o corpo menor (pescoço em 14 voxels, contra 17). Sem o
-  menino, os braços são articulados e a mão direita segura o crucifixo; com ele, a pose do colo vai no corpo e só a
-  cabeça gesticula. São dois `Npc` no mesmo lugar (`DULCE` e `DULCE_COM_MENINO`); `BahiaBaixa.dulceEmCena` diz
+- **Irmã Dulce** (`entidades/Dulce.ts`): a ficha dela no sistema do personagem (hábito com escapulário, véu de
+  freira com a touca, medalha, o rosto com o sorriso, a altura mais baixa). Sem o menino, as mãos ficam juntas com
+  o crucifixo e gesticulam; com ele, os braços seguram o menino no colo (`bracosFixos`) e só a cabeça e o tronco
+  gesticulam. São dois `Npc` no mesmo lugar (`DULCE` e `DULCE_COM_MENINO`); `BahiaBaixa.dulceEmCena` diz
   qual está visível (o menino sai do colo com `bahia_menino_abrigado`).
 - A primeira cena: na calçada da avenida, diante de uma porta fechada. Ela chama o peregrino quando ele chega a
   6,5 m (`HistoriaDaBahia.atualizarBahia`, flag `bahia_dulce_chamou`); o nó `dulce` marca `bahia_dulce_conheceu`.
@@ -1042,10 +1042,11 @@ aquele falante).
   a cruz), `acolher`, `triste`, `surpresa`, `rezar` (mãos postas), `pensar` e `peito` (a mão no peito).
 - Enquanto a caixa escreve a fala, a cabeça acompanha as sílabas; numa fala longa sem gesto pedido, a mão livre
   acompanha a frase (`explicar`).
-- Os braços do `Humano` são grupos com a articulação no ombro (`bracoD` em -x, `bracoE` em +x), e o objeto da
-  mão vai junto. `maoOcupada` diz qual mão segura algo, e os gestos de uma mão usam a outra.
-- Os santos de modelo inteiro (Antão, Francisco) guardam a pose da iconografia: neles o gesto vira uma inclinação
-  contida do corpo todo.
+- O gesto se soma à pose do passo do rig: o tronco inclina pelo centro, os braços (`bracoD` em +x, `bracoE` em −x)
+  somam ao balanço, e o objeto da mão vai junto. `maoOcupada` diz qual mão segura algo (a do objeto `firme`
+  primeiro), e os gestos de uma mão usam a outra.
+- Quem tem `bracosFixos` (Francisco com as pombas, Dulce com o menino) guarda os braços na postura: o gesto fica
+  na cabeça e no tronco.
 
 ## Capelas
 
@@ -1125,8 +1126,8 @@ bichos pequenos ou fica de pé para os grandes (`carinhoAlto`).
 
 ## Personagem
 
-O peregrino do jogador é montado por código, em voxels finos (`F` = 4,25 cm, metade do voxel dos NPCs), a partir
-da `Identidade` que a criação produz e o save guarda.
+O peregrino do jogador é montado por código, em voxels finos (`F` = 4,25 cm), a partir da `Identidade` que a
+criação produz e o save guarda. Os NPCs usam o mesmo sistema (veja [NPCs e retratos](#npcs-e-retratos)).
 
 **Arquivos (`src/personagem/`)**
 
@@ -1137,7 +1138,7 @@ da `Identidade` que a criação produz e o save guarda.
 | `Medidas.ts` | As proporções a partir do corpo (masculino ou feminino), da altura (5 níveis) e da compleição: larguras de cada fileira do tronco, comprimentos dos membros, cintura e peito. Os pivôs do rig vêm daqui. |
 | `Corpo.ts` | O volume de pele de cada parte, já com a silhueta. |
 | `Pintura.ts` | A `Grade` de uma parte e o pincel (`Pintura`) que os itens usam. |
-| `Marcas.ts` | Sardas (intensidade e área) e as marcas postas à mão (pinta, sinal, cicatriz), guardadas como parte + voxel. |
+| `Marcas.ts` | Sardas (intensidade e área) e as marcas postas à mão (pinta, sinal, cicatriz; o estigma é só dos NPCs), guardadas como parte + voxel. |
 | `Montagem.ts` | `montarPeregrino(visual)`: pinta cada parte (pele, rosto, marcas, peças, cabelo) e devolve as malhas por articulação. `voxelAcertado` traduz um clique no boneco em parte + voxel (o pincel de marcas). |
 | `Sorteio.ts` | O "Sortear" da criação: uma época por vez e cores das paletas, sem mexer no nome nem no corpo. |
 | `catalogo/` | Os dados: `cabelos.ts`, `rosto.ts`, `roupas.ts`, `acessorios.ts`, `cores.ts` (paletas), `visuais.ts` (visuais prontos), `molde.ts` (ajudantes de costura) e `index.ts` (busca por id e `ORDEM_ENCAIXES`). |
@@ -1216,10 +1217,10 @@ do catálogo; `visuais.test.ts` confere que existem e estão no encaixe certo.
 
 **Foto do README**: `node tools/capturar-criacao.mjs [visual] [aba]` sobe o Vite numa porta própria, abre o Edge
 com janela visível num perfil temporário (gráficos no Ultra; os seus saves não são tocados) e grava
-`docs/imagens/criacao.jpg` em 1920×1080.
+`docs/imagens/criacao.jpg` em 1920×1080. `node tools/capturar-deserto.mjs [giro]` faz o mesmo para
+`docs/imagens/deserto.jpg`: sessão de teste no deserto restaurado, o peregrino diante de Santo Antão (`giro`, em
+radianos, vira a câmera em volta dele).
 
-**Fase seguinte**: os NPCs (`voxel/Humano.ts`) e os santos ainda usam o modelo antigo, de voxel grosso. Passarão
-para este sistema depois.
 
 ## NPCs e retratos
 
@@ -1227,12 +1228,33 @@ para este sistema depois.
   o nó do roteiro e a aparência. O NPC respira, vira o corpo para o peregrino a menos de 9 m, acompanha com a
   cabeça (até ±1 rad) e gesticula conforme o roteiro (veja [Cenas de conversa](#cenas-de-conversa)).
 - **`SistemaInteracoes.falarCom(npc)`** cria a interação padrão ("F: falar com …") e liga `npc.falando` durante a conversa.
-- **`voxel/Humano.ts`**: monta gente do povo a partir de um `Figurino` (gênero, idade, pele, penteado, traje,
-  barba, acessório, auréola). A cabeça é 6³, como a do peregrino, e fica num grupo próprio para poder girar.
-  `figurinoDoPovo(semente, 'pobre' | 'povo' | 'rico')` sorteia multidões variadas e sempre iguais para a mesma
-  semente.
-- **Santos** não usam o figurino genérico. Cada um tem modelo próprio, com a iconografia clássica (o Santo Antão,
-  por exemplo, tem o bastão em tau e a barba longa). A ficha recebe uma função que devolve o modelo.
+- **Todo humano do jogo usa o sistema do personagem** (veja [Personagem](#personagem)): a mesma `Identidade`, as
+  mesmas `Medidas`, o catálogo e o rig do peregrino (`personagem/Rig.ts`), com pernas e joelhos de verdade. A
+  aparência na ficha é uma de três:
+  - uma `Identidade` (os nomeados e os santos), escrita à mão com `identidadeDaFicha` (`personagem/Npcs.ts`):
+    só o que difere do padrão, e as peças por encaixe (`{ maoD: 'cajado_tau', porCima: ['pluvial', cor, cor] }`);
+  - um `Figurino` (`personagem/Figurino.ts`): a ficha curta da gente do povo (gênero, idade, pele, penteado,
+    traje, cores, acessório), traduzida numa identidade. `figurinoDoPovo(semente, 'pobre' | 'povo' | 'rico')`
+    sorteia multidões variadas e sempre iguais para a mesma semente; o gênero e a idade vêm antes do sorteio;
+  - uma função que monta o `Humano` (só quando há algo além do corpo: Dulce com o menino no colo).
+- **`montarNpc(identidade)`** devolve o `Humano` (`raiz`, `juntas`, `cabeca`, `bracoD`/`bracoE`, `m`,
+  `alturaOlhos`, `maoOcupada`). As geometrias ficam num cache pela identidade: soldados iguais e a mesma pessoa em
+  várias regiões dividem as malhas (marcadas `userData.compartilhada`, que o retrato não descarta). O braço direito
+  (D) fica em +x; `pontaDaMao(m)` dá onde pendurar o que a mão segura.
+- **Peças só de NPC**: os objetos de mão (encaixes `maoD` e `maoE`) e as peças `soNpc` (auréola, mitra, báculo,
+  cajado em tau, coração em chamas) ficam fora da criação e do sorteio (`doJogador`). Um objeto `firme` (o
+  cajado, o báculo) marca a mão que não gesticula. As roupas novas (túnicas, loricas, hábitos, véus, mantos)
+  entram também na criação.
+- **Postura e pose de cena**: `DefNpc.pose` é a postura do personagem (as mãos juntas da Dulce, os braços erguidos
+  de Francisco com as pombas, o colo), aplicada a cada quadro antes dos gestos e já no corpo montado (o retrato
+  não mostra os braços caídos). `bracosFixos` deixa os gestos só na cabeça e no tronco. `Npc.ajustePose` é a pose
+  de uma cena, por cima de tudo (Paulo impondo as mãos em Malta). Deitado e nas costas de alguém ficam em
+  `entidades/Enfermos.ts` (`deitado`, `nasCostas`).
+- **Santos** seguem a iconografia, cada um com a sua ficha: os apóstolos em `Companheiros.ts` (túnica com clavo,
+  himácio), os romanos em `Romanos.ts`, e Antão, Francisco (com os estigmas), Agostinho e Dulce cada um no seu
+  arquivo. `santo: true` faz o NPC sumir enquanto a região dele dorme.
+- **Distância**: a menos de 30 m o NPC anima tudo; até 60 m só respira, um quadro em quatro; além, a pose congela.
+  Além de 40 m não projeta sombra.
 - **`dialogo/Retratos.ts`**: na primeira fala de cada personagem, o rosto é renderizado uma vez com o próprio
   renderer num alvo de 160×160, guardado como imagem e reaproveitado. O NPC registra o retrato ao nascer.
   Falantes sem corpo (Espírito Santo, inscrições) ficam sem retrato.

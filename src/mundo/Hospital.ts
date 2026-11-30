@@ -3,7 +3,7 @@ import { aleatorio } from '../core/Ruido';
 import { Modelo, variar } from '../voxel/Modelo';
 import { ENFERMOS, corpoDoEnfermo, deitado } from '../entidades/Enfermos';
 import { menino } from '../entidades/Dulce';
-import { figurinoDoPovo, montarHumano } from '../voxel/Humano';
+import { figurinoDoPovo, montarFigurino } from '../personagem/Figurino';
 import { esteira } from './BahiaModelos';
 import {
   D3, H3, altarzinho, bancoCapelinha, cadeira, crucifixo, entradaFachada, entradaVidro, hospitalAndar, hospitalPiso, hospitalTerreo,
@@ -310,7 +310,7 @@ export class Hospital {
     this.predio.add(pos(new THREE.Group().add(catre(), menino('deitado', COLCHAO)), mx, mz));
     CATRE_FRENTE.forEach((x, i) => {
       const fig = figurinoDoPovo(700 + i * 13, 'pobre');
-      this.predio.add(pos(new THREE.Group().add(catre(), deitado(montarHumano(fig), fig, COLCHAO)), x, 1.95, 0, Math.PI));
+      this.predio.add(pos(new THREE.Group().add(catre(), deitado(montarFigurino(fig), COLCHAO)), x, 1.95, 0, Math.PI));
       this.leitos.push({ pos: ponto(x, 1.95 - 1.05), nome: 'quem veio do Largo', no: 'bahia_leito_largo', estagio: 3 });
     });
     for (const z of [-1.7, 2.1]) {

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { CoracaoDePedra, type LimitesArena } from '../entidades/CoracaoDePedra';
 import { deitado } from '../entidades/Enfermos';
 import type { Sombra } from '../entidades/Sombra';
-import { figurinoDoPovo, montarHumano, type Humano } from '../voxel/Humano';
+import { figurinoDoPovo, montarFigurino } from '../personagem/Figurino';
+import type { Humano } from '../personagem/Npcs';
 
 /**
  * O Largo do Cruzeiro de São Francisco, a arena do Coração de Pedra (docs/regioes/01-ruas-da-bahia.md, seção 3).
@@ -78,8 +79,8 @@ export class LargoDoCruzeiro {
     const matEstatua = new THREE.MeshLambertMaterial({ color: 0x7a7874 });
     lugares.forEach(([x, z, rumo], i) => {
       const fig = figurinoDoPovo(700 + i * 13, 'pobre');
-      const humanoDeitado = montarHumano(fig);
-      const g = deitado(humanoDeitado, fig, 0.05);
+      const humanoDeitado = montarFigurino(fig);
+      const g = deitado(humanoDeitado, 0.05);
       const raiz = new THREE.Group();
       raiz.position.set(x, 0, z);
       raiz.rotation.y = rumo;
@@ -92,12 +93,10 @@ export class LargoDoCruzeiro {
       estatua.visible = false;
       raiz.add(crosta, estatua);
       // de pé, rezando: as mãos juntas diante do peito
-      const dePe = montarHumano(fig);
-      dePe.bracoD?.rotation.set(-0.8, 0, -0.32);
-      dePe.bracoE?.rotation.set(-0.8, 0, 0.32);
+      const dePe = montarFigurino(fig);
+      for (const b of [dePe.bracoD, dePe.bracoE]) b?.rotation.set(-0.8, 0, -0.4 * Math.sign(b.position.x));
       dePe.cabeca.rotation.x = 0.25;
       dePe.raiz.visible = false;
-      dePe.corpo.castShadow = true;
       raiz.add(dePe.raiz);
       // a barra de pedra, sobre a pessoa
       const barraFundo = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x2a2a2e, depthTest: false, transparent: true, opacity: 0.75 }));
@@ -290,7 +289,7 @@ export class LargoDoCruzeiro {
       // a mão erguida de quem ainda precisa, de tempos em tempos
       e.mao -= dt;
       if (e.mao < -1.1) e.mao = 3 + Math.random() * 3;
-      e.humanoDeitado.bracoD?.rotation.set(e.situacao === 'caido' && e.mao < 0 ? -1.4 : 0, 0, 0.12);
+      e.humanoDeitado.bracoD.rotation.set(e.situacao === 'caido' && e.mao < 0 ? -1.4 : 0, 0, 0.12);
       // de pé, voltados para o colosso
       if (e.situacao === 'socorrido' && c) e.dePe.raiz.rotation.y = Math.atan2(c.pos.x - e.pos.x, c.pos.z - e.pos.z) - e.rumo;
       // o raio da oração
