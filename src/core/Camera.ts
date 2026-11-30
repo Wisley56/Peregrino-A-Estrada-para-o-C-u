@@ -16,6 +16,8 @@ export class CameraTerceira {
   guinada = Math.PI; // ângulo horizontal
   arfagem = 0.32; // ângulo vertical
   distancia = 6.2;
+  /** A altura do ponto que a câmera segue, acima dos pés do peregrino (m): mais baixo com ele de joelhos num rito. */
+  alturaFoco = 1.55;
   /** Inclinação mínima; em interiores sem teto, alta o bastante para passar por cima das paredes. */
   arfagemMin = ARFAGEM_LIVRE;
   /** Interior sem teto: ao bater numa parede, a câmera sobe em vez de se aproximar. */
@@ -55,7 +57,7 @@ export class CameraTerceira {
   }
 
   atualizar(dt: number, alvoJogador: THREE.Vector3, alvoTravado: THREE.Vector3 | null, altura: (x: number, z: number) => number) {
-    const focoDesejado = alvoJogador.clone().add(new THREE.Vector3(0, 1.55, 0));
+    const focoDesejado = alvoJogador.clone().add(new THREE.Vector3(0, this.alturaFoco, 0));
     if (alvoTravado) {
       const dx = alvoJogador.x - alvoTravado.x, dz = alvoJogador.z - alvoTravado.z;
       const desejada = Math.atan2(dx, dz);

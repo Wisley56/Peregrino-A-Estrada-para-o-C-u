@@ -43,6 +43,7 @@ import { SistemaNavegacao } from '../sistemas/Navegacao';
 import { SistemaOracao } from '../sistemas/Oracao';
 import { SistemaGraca } from '../sistemas/Graca';
 import { SistemaSacramentos } from '../sistemas/Sacramentos';
+import { SistemaComunhao } from '../sistemas/Comunhao';
 import { SistemaDons } from '../sistemas/Dons';
 import { SistemaCombate } from '../sistemas/Combate';
 import { SistemaMapas } from '../sistemas/Mapas';
@@ -187,6 +188,8 @@ export class Contexto {
   readonly oracao: SistemaOracao;
   readonly graca: SistemaGraca;
   readonly sacramentos: SistemaSacramentos;
+  /** A cena da comunhão (src/sistemas/Comunhao.ts). */
+  readonly comunhao: SistemaComunhao;
   readonly dons: SistemaDons;
   readonly combate: SistemaCombate;
   readonly mapas: SistemaMapas;
@@ -223,6 +226,7 @@ export class Contexto {
     this.oracao = new SistemaOracao(this);
     this.graca = new SistemaGraca(this);
     this.sacramentos = new SistemaSacramentos(this);
+    this.comunhao = new SistemaComunhao(this);
     this.dons = new SistemaDons(this);
     this.combate = new SistemaCombate(this);
     this.mapas = new SistemaMapas(this);
@@ -230,7 +234,7 @@ export class Contexto {
     this.menus = new SistemaMenus(this, acoes);
     this.controle = new SistemaControle(this);
     this.cameras = new SistemaCameras(this);
-    this.sistemas = [this.oracao, this.dons, this.combate];
+    this.sistemas = [this.oracao, this.dons, this.combate, this.comunhao];
     this.cena.add(this.peregrino.raiz, this.pomba.raiz);
     this.graca.coluna.visible = false;
     this.cena.add(this.graca.coluna, this.combate.flashLuz);

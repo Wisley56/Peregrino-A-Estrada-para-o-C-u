@@ -99,7 +99,7 @@ export class SistemaConversa extends Parte {
   conversaPermitida() {
     const i = this.interlocutor;
     return (
-      this.ctx.prefs.cameraConversa && !!i && !this.ctx.sacramentos.emConfissao && !this.ctx.combate.travado && !this.ctx.morrendo && !this.ctx.transitando &&
+      this.ctx.prefs.cameraConversa && !!i && !this.ctx.sacramentos.emConfissao && !this.ctx.comunhao.ativa && !this.ctx.combate.travado && !this.ctx.morrendo && !this.ctx.transitando &&
       i.pos.distanceTo(this.ctx.peregrino.pos) < 8
     );
   }

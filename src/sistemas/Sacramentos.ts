@@ -31,6 +31,12 @@ export class SistemaSacramentos extends Parte {
         rotulo: () => (this.ctx.estado.confessado && !this.ctx.estado.comungou ? 'F: comungar' : 'F: ajoelhar-se diante do altar'),
         tipo: MARCA.descanso,
         agir: () => {
+          // em estado de graça e sem ter comungado: o rito inteiro (src/sistemas/Comunhao.ts)
+          const e = this.ctx.estado;
+          if (e.confessado && !e.comungou) {
+            this.ctx.comunhao.iniciar(cap);
+            return;
+          }
           this.comungar();
           this.ctx.dialogos.tocar(noAltar);
         },
@@ -70,8 +76,8 @@ export class SistemaSacramentos extends Parte {
   }
 
   /**
-   * Eucaristia: em estado de graça, o altar dá um coração dourado a mais até a próxima queda e
-   * restaura tudo. Sem confissão, o Espírito lembra (uma vez) que ela vem antes.
+   * O altar fora do rito da comunhão: sem confissão, o Espírito lembra (uma vez) que ela vem antes; depois de ter
+   * comungado, ajoelhar-se ali restaura tudo. A comunhão em si é a cena de `SistemaComunhao`.
    */
   comungar() {
     const e = this.ctx.estado;
@@ -79,17 +85,7 @@ export class SistemaSacramentos extends Parte {
       if (!e.comungou && this.ctx.primeiraVez('capela_sem_confissao')) this.ctx.dialogos.tocar('capela_sem_confissao');
       return;
     }
-    if (e.comungou) {
-      e.restaurar();
-      return;
-    }
-    e.comungou = true;
-    e.restaurar();
-    e.salvar();
-    this.ctx.efeitos.ouro = 1.1;
-    this.ctx.som.graca();
-    this.ctx.hud.anunciar('💛 Eucaristia: um coração a mais até a próxima queda.', 3.2);
-    if (this.ctx.primeiraVez('capela_comunhao')) this.ctx.dialogos.tocar('capela_comunhao');
+    if (e.comungou) e.restaurar();
   }
 
   descansar(lugar: THREE.Vector3, msg: string) {

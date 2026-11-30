@@ -26,7 +26,10 @@ export class SistemaControle extends Parte implements Sistema {
     Sombra.percepcao = (this.ctx.estado.nivel('temor') >= 3 ? 0.7 : 1) * (this.ctx.nasCostas && this.ctx.estado.nivel('piedade') >= 4 ? 0.5 : 1);
     const per = this.ctx.peregrino;
     const dialogo = this.ctx.hud.dialogoAberto;
-    const parado = dialogo || this.ctx.morrendo || this.ctx.transitando;
+    // na comunhão quem move o peregrino é a cena (src/sistemas/Comunhao.ts)
+    const cena = this.ctx.comunhao.ativa;
+    if (cena && !dialogo) this.ctx.comunhao.segurarF(e.segurando('KeyF'), dt);
+    const parado = dialogo || this.ctx.morrendo || this.ctx.transitando || cena;
     this.ctx.parado = parado;
     this.ctx.emDialogo = dialogo;
     this.ctx.estado.tempo += dt;
@@ -68,6 +71,7 @@ export class SistemaControle extends Parte implements Sistema {
     // direção desejada
     const [ix, iy] = parado || this.ctx.combate.puxao ? [0, 0] : e.eixo();
     const desejo = this.ctx.camera.frente().multiplyScalar(iy).add(this.ctx.camera.direita().multiplyScalar(ix));
+    if (cena) desejo.copy(this.ctx.comunhao.desejo());
     if (desejo.lengthSq() > 1) desejo.normalize();
     // de joelhos (Z segurado): fazer-se pequeno. Debaixo da verga da porta estreita ninguém se levanta.
     const sobVerga = this.ctx.area.id === 'vale' && this.ctx.mundo.jardim.tetoBaixo(per.pos.x, per.pos.z);

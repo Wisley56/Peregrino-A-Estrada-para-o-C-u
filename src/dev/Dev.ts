@@ -66,13 +66,30 @@ function definirAjuste(caminho: string, valor: number) {
   dono[partes[partes.length - 1]] = valor;
 }
 
+/**
+ * A comunhão na capela da área atual, para testar e para as fotos: põe o peregrino em estado de graça (sem ter
+ * comungado), na nave diante da grade, e começa a cena. `curta`: já vista uma vez (segurar F a encurta).
+ */
+function comungarAqui(jogo: Jogo, curta: boolean) {
+  const ctx = jogo.ctx;
+  const cap = ctx.area.capela;
+  if (!cap) throw new Error(`a área ${ctx.area.id} não tem capela`);
+  ctx.estado.confessado = true;
+  ctx.estado.comungou = false;
+  if (curta) ctx.estado.flags.add('capela_comunhao');
+  const p = cap.altar;
+  ctx.peregrino.teleportar(p.x, ctx.area.altura(p.x, p.z + 0.6), p.z + 0.6);
+  ctx.peregrino.rumo = Math.PI;
+  ctx.comunhao.iniciar(cap);
+}
+
 export function instalarDev(jogo: Jogo) {
   const g = ganchosDoJogo(jogo.ctx, jogo);
   const lemb = lembrar();
   const op: OpcoesDev = { painelAberto: false, invencivel: lemb.invencivel, energiaInfinita: lemb.energiaInfinita, velocidade: lemb.velocidade, escalaTempo: 1, passos: 0 };
   jogo.dev = op;
   const painel = new PainelDev(g, op, lemb);
-  (window as unknown as { dev: unknown }).dev = { g, op, painel, etapa: (id: string) => painel.etapa(id) };
+  (window as unknown as { dev: unknown }).dev = { g, op, painel, etapa: (id: string) => painel.etapa(id), comungar: (curta = false) => comungarAqui(jogo, curta) };
 
   const teste = new URLSearchParams(location.search).get('teste');
   if (teste !== null) {

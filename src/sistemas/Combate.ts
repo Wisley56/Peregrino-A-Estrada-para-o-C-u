@@ -195,7 +195,7 @@ export class SistemaCombate extends Parte implements Sistema {
     this.miraAlvo = alvo;
 
     const ver = this.ctx.comecou && !this.ctx.modoCriacao && !this.travado && !this.ctx.hud.dialogoAberto && !this.ctx.morrendo && !this.ctx.transitando &&
-      !this.ctx.sacramentos.emConfissao && per.acao !== 'rezando';
+      !this.ctx.sacramentos.emConfissao && !this.ctx.comunhao.ativa && per.acao !== 'rezando';
     const perto = !!alvo && Math.hypot(alvo.pos.x - per.pos.x, alvo.pos.z - per.pos.z) < 1.8 + ((alvo as Partial<{ raioCorpo: number }>).raioCorpo ?? 0.8);
     this.ctx.hud.mostrarRetic(
       this.ctx.prefs.mira,
