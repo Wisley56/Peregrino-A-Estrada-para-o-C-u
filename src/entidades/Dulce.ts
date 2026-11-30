@@ -8,6 +8,8 @@ import { deitado, nasCostas } from './Enfermos';
 
 /** O hábito da congregação de Dulce: túnica branca, escapulário e véu azul-marinho, a gola e a touca brancas. */
 const BRANCO = 0xeceae6, MARINHO = 0x1c2a4c, GOLA = 0xfafaf8, SAPATO = 0x2a2420;
+/** O aro dos óculos da superiora, de metal claro: escuro, ao lado do véu azul-marinho, ele fechava o rosto. */
+const ARO = 0xb4aa98;
 const freira = (): FichaNpc['pecas'] => ({
   tronco: ['habito_dulce', BRANCO, MARINHO, GOLA],
   cabeca: ['veu_freira', MARINHO, GOLA],
@@ -30,14 +32,14 @@ export const identidadeDeDulce = () =>
 
 /**
  * A madre superiora do Convento de Santo Antônio: o mesmo hábito, mais alta, o rosto mais velho e sério, os óculos
- * redondos de aro escuro, as sobrancelhas grisalhas e a boca reta, de quem responde por uma casa inteira.
+ * redondos de aro fino de metal, as sobrancelhas grisalhas e a boca reta, de quem responde por uma casa inteira.
  */
 export const identidadeDaSuperiora = () =>
   identidadeDaFicha({
     genero: 'f', idade: 'idoso', pele: 0xe0b89c,
     rosto: { formato: 'quadrado', olhos: 'simples', sobrancelhas: 'grossas', corSobrancelhas: 0x9a948a, nariz: 'reto', boca: 'fina', orelhas: 'escondidas' },
     cabelo: 'coque_baixo', corCabelo: 0x8a8278,
-    pecas: { ...freira(), olhos: ['oculos_redondos', 0x2a2420] },
+    pecas: { ...freira(), olhos: ['oculos_redondos', ARO] },
   });
 
 /** As mãos juntas na frente, segurando o crucifixo; a cabeça um pouco curvada. */
@@ -71,6 +73,8 @@ export function menino(pose: 'costas' | 'deitado', base?: number): THREE.Object3
 
 /** O menino do colo é menor que a criança padrão (pequeno e magro da fome): cabe nos braços de Dulce. */
 const ESCALA_MENINO = 0.7;
+/** A cabeça dele, ainda menor (em relação ao corpo dele). */
+const ESCALA_CABECA_MENINO = 0.8;
 
 /**
  * Dulce com o menino no colo: ele deitado de costas sobre os antebraços dela, a cabeça no braço esquerdo (−x), as
@@ -100,6 +104,8 @@ function dulceComMenino(): Humano {
   cj.bracoE.rotation.x = 1.3; // o braço de fora, pendendo
   cj.bracoD.rotation.x = -0.4;
   cj.cabeca.rotation.set(0.2, 0, 0);
+  // a cabeça da criança padrão é grande para o corpo; no colo, vista de perto ao lado da de Dulce, ela pesava demais
+  cj.cabeca.scale.setScalar(ESCALA_CABECA_MENINO);
   j.corpo.add(noColo);
   return h;
 }
