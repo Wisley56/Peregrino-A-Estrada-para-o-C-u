@@ -78,9 +78,9 @@ const ESCALA_MENINO = 0.7;
  */
 function dulceComMenino(): Humano {
   const h = montarNpc(identidadeDeDulce());
-  const m = h.m!, j = h.juntas!;
+  const m = h.m, j = h.juntas;
   const c = montarFigurino(MENINO);
-  const cj = c.juntas!, cm = c.m!;
+  const cj = c.juntas, cm = c.m;
   // o quadril do menino na origem, deitado de costas e meio virado para fora (o rosto para quem olha), com a
   // cabeça para −x
   c.raiz.position.y = -alturaQuadril(cm) * F;

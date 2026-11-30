@@ -289,7 +289,7 @@ export class LargoDoCruzeiro {
       // a mão erguida de quem ainda precisa, de tempos em tempos
       e.mao -= dt;
       if (e.mao < -1.1) e.mao = 3 + Math.random() * 3;
-      e.humanoDeitado.bracoD?.rotation.set(e.situacao === 'caido' && e.mao < 0 ? -1.4 : 0, 0, 0.12);
+      e.humanoDeitado.bracoD.rotation.set(e.situacao === 'caido' && e.mao < 0 ? -1.4 : 0, 0, 0.12);
       // de pé, voltados para o colosso
       if (e.situacao === 'socorrido' && c) e.dePe.raiz.rotation.y = Math.atan2(c.pos.x - e.pos.x, c.pos.z - e.pos.z) - e.rumo;
       // o raio da oração

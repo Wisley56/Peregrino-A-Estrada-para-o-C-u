@@ -53,26 +53,23 @@ export function identidadeDaFicha(f: FichaNpc): Identidade {
 /** Um humano montado: o que os NPCs, os gestos e os retratos usam. */
 export interface Humano {
   raiz: THREE.Group;
-  /** O que a respiração estica: o tronco (no modelo antigo, o corpo inteiro). */
+  /** O que a respiração estica: o tronco. */
   corpo: THREE.Object3D;
   /** Grupo no pescoço: girar em Y vira a cabeça. */
   cabeca: THREE.Group;
   /** Altura dos olhos em metros (para enquadrar o retrato e a câmera de conversa). */
   alturaOlhos: number;
-  /**
-   * Braços articulados no ombro, com o que a mão segura. No rig novo o direito do personagem (D) fica em +x; no
-   * modelo antigo (`voxel/Humano.ts`), em −x. Modelos inteiros (santos antigos de malha única) não têm.
-   */
-  bracoD?: THREE.Group;
-  bracoE?: THREE.Group;
+  /** Braços articulados no ombro, com o que a mão segura: o direito do personagem (D) fica em +x. */
+  bracoD: THREE.Group;
+  bracoE: THREE.Group;
   /** Qual mão está ocupada com um objeto (os gestos de uma mão usam a outra). */
   maoOcupada?: 'd' | 'e';
-  /** O rig novo (pernas, joelhos, tronco): quem tem anda de verdade. */
-  juntas?: Juntas;
+  /** As juntas do rig (pernas, joelhos, tronco, braços). */
+  juntas: Juntas;
   /** Anda curvado e mais devagar. */
-  idoso?: boolean;
-  /** As medidas do corpo (rig novo), para pendurar coisas na mão. */
-  m?: Medidas;
+  idoso: boolean;
+  /** As medidas do corpo, para pendurar coisas na mão. */
+  m: Medidas;
 }
 
 interface Pecas {

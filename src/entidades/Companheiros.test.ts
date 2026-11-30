@@ -37,7 +37,7 @@ describe('Companheiros de Paulo', () => {
     const npc = new Npc(PAULO_MALTA, new THREE.Vector3(), 0);
     npc.ajustePose = (pose) => void (pose.bD = pose.bE = -1);
     for (let i = 0; i < 30; i++) npc.atualizar(1 / 30, new THREE.Vector3(1, 0, 1));
-    expect(npc.humano.bracoD!.rotation.x).toBeCloseTo(-1, 1);
-    expect(npc.humano.bracoE!.rotation.x).toBeCloseTo(-1, 1);
+    expect(npc.humano.bracoD.rotation.x).toBeCloseTo(-1, 1);
+    expect(npc.humano.bracoE.rotation.x).toBeCloseTo(-1, 1);
   });
 });

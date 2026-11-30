@@ -10,7 +10,7 @@ import type { Povoamento } from '../fauna/Fauna';
 import type { FonteMapa } from '../ui/Minimapa';
 import { deitado } from '../entidades/Enfermos';
 import { figurinoDoPovo, montarFigurino, type Figurino } from '../personagem/Figurino';
-import { F } from '../personagem/Medidas';
+import { F, alturaQuadril } from '../personagem/Medidas';
 import { pontaDaMao } from '../personagem/Npcs';
 import { variar } from '../voxel/Modelo';
 import type { Area } from './Area';
@@ -294,7 +294,7 @@ export class Malta implements Area {
     this.feixeDePaulo = feixeDeGravetos(99);
     this.feixeDePaulo.rotation.set(0, Math.PI / 2, 0.3);
     this.feixeDePaulo.position.copy(this.maoDePaulo());
-    this.paulo.humano.bracoD?.add(this.feixeDePaulo);
+    this.paulo.humano.bracoD.add(this.feixeDePaulo);
     this.cobra = vibora();
     this.cobra.visible = false;
     this.grupo.add(this.cobra);
@@ -1085,10 +1085,12 @@ export class Malta implements Area {
 
 /** Deita um NPC (de costas, a cabeça para -z do corpo) a `altura` do chão dele: no leito ou na esteira. */
 function deitar(n: Npc, altura: number) {
-  const s = 0.085;
+  const m = n.humano.m;
   const g = suporte(n);
   g.rotation.x = -Math.PI / 2;
-  g.position.set(0, altura + 2.5 * s, 15.5 * s);
+  // as costas (meia profundidade do tronco) no colchão; o meio do corpo a 0,34 m do lugar do NPC, sobre o leito
+  const comprimento = (alturaQuadril(m) + m.tronco.h + m.cabeca.h) * F;
+  g.position.set(0, altura + (m.tronco.d / 2) * F, 0.34 + comprimento / 2);
 }
 
 /**

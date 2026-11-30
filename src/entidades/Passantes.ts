@@ -107,8 +107,8 @@ export class Passante {
     pose.bD *= 0.4;
     pose.cabecaRx = cab;
     pose.cabecaRy = 0;
-    aplicarMembros(h.juntas!, pose, dt);
-    aplicarCorpo(h.juntas!, pose, dt);
+    aplicarMembros(h.juntas, pose, dt);
+    aplicarCorpo(h.juntas, pose, dt);
   }
 }
 

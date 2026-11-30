@@ -166,8 +166,8 @@ const DEFS: Record<Gesto, DefGesto> = {
 };
 
 /**
- * Toca os gestos de um humano. Guarda a pose de descanso dos braços e soma por cima a do gesto atual, com um
- * fio de "fala" de fundo enquanto o personagem está com a palavra.
+ * Toca os gestos de um humano: soma à pose do passo a do gesto atual, com um fio de "fala" de fundo enquanto o
+ * personagem está com a palavra.
  */
 export class Gesticulador {
   private atual: { def: DefGesto; t: number } | null = null;
@@ -176,17 +176,10 @@ export class Gesticulador {
   private fala = 0;
   private longa = false;
   private pose = zero();
-  private readonly baseD: THREE.Euler | null;
-  private readonly baseE: THREE.Euler | null;
   private readonly baseRaiz: THREE.Vector3;
-  /** Modelo inteiro (sem cabeça nem braços próprios): os gestos vão para o corpo, mais contidos. */
-  private readonly inteiro: boolean;
 
   constructor(private h: Humano) {
-    this.baseD = h.bracoD?.rotation.clone() ?? null;
-    this.baseE = h.bracoE?.rotation.clone() ?? null;
     this.baseRaiz = h.raiz.position.clone();
-    this.inteiro = h.cabeca.children.length === 0;
   }
 
   get ocupado() {
@@ -202,7 +195,7 @@ export class Gesticulador {
     this.fala = segundos;
     this.longa = segundos > 1.4;
     // frase longa sem gesto pedido: a mão acompanha
-    if (this.longa && !this.atual && this.h.bracoD) this.tocar('explicar');
+    if (this.longa && !this.atual) this.tocar('explicar');
   }
 
   calar() {
@@ -210,11 +203,11 @@ export class Gesticulador {
   }
 
   /**
-   * Avança e aplica a pose. A cabeça recebe só o que o gesto soma (`cabX`, `cabY`, `cabZ` são devolvidos para o
-   * NPC juntar com o olhar dele). No rig novo, o NPC passa a pose do passo (`rig`): o gesto se soma a ela (o
-   * tronco inclina pelo centro, os braços somam ao balanço) e quem aplica é o NPC.
+   * Avança e soma o gesto à pose do passo (`rig`): o tronco inclina pelo centro, os braços somam ao balanço, e quem
+   * aplica é o NPC. A cabeça recebe só o que o gesto soma (`cabX`, `cabY`, `cabZ` são devolvidos para o NPC juntar
+   * com o olhar dele).
    */
-  atualizar(dt: number, rig?: PoseDoRig): { cabX: number; cabY: number; cabZ: number } {
+  atualizar(dt: number, rig: PoseDoRig): { cabX: number; cabY: number; cabZ: number } {
     this.t += dt;
     this.fala = Math.max(0, this.fala - dt);
     const p = zero();
@@ -241,45 +234,26 @@ export class Gesticulador {
     }
 
     const h = this.h;
-    // abrir (z > 0) é levar a mão para fora: girar para o lado em que o braço está
-    const abrir = (b: THREE.Object3D, direito: boolean) => Math.sign(b.position.x) || (direito ? -1 : 1);
-    const livreDireito = h.maoOcupada !== 'd';
-    if (rig && h.juntas) {
-      rig.corpoRx += q.troncoX;
-      h.juntas.centro.rotation.z = q.troncoZ;
-      h.raiz.position.z = this.baseRaiz.z + q.recuo;
-      const somar = (direito: boolean, v: [number, number, number]) => {
-        const b = direito ? h.juntas!.bracoD : h.juntas!.bracoE;
-        const z = v[2] * abrir(b, direito);
-        if (direito) {
-          rig.bD += v[0];
-          rig.bDy = (rig.bDy ?? 0) + v[1];
-          rig.bDz += z;
-        } else {
-          rig.bE += v[0];
-          rig.bEy = (rig.bEy ?? 0) + v[1];
-          rig.bEz += z;
-        }
-      };
-      somar(livreDireito, q.livre);
-      somar(!livreDireito, q.outro);
-      return { cabX: q.cabX, cabY: q.cabY, cabZ: q.cabZ };
-    }
-    if (this.inteiro) {
-      // santos de modelo único: o corpo todo inclina e vira um pouco no lugar da cabeça
-      h.raiz.rotation.x = q.troncoX + q.cabX * 0.35;
-      h.raiz.rotation.z = q.troncoZ + q.cabZ * 0.4;
-      h.raiz.rotation.y = q.cabY * 0.3;
-    } else {
-      h.raiz.rotation.x = q.troncoX;
-      h.raiz.rotation.z = q.troncoZ;
-    }
+    rig.corpoRx += q.troncoX;
+    h.juntas.centro.rotation.z = q.troncoZ;
     h.raiz.position.z = this.baseRaiz.z + q.recuo;
-    // o braço livre é o da mão sem objeto (com o cajado na direita, gesticula com a esquerda)
-    const [bl, bo] = livreDireito ? [h.bracoD, h.bracoE] : [h.bracoE, h.bracoD];
-    const [basel, baseo] = livreDireito ? [this.baseD, this.baseE] : [this.baseE, this.baseD];
-    if (bl && basel) bl.rotation.set(basel.x + q.livre[0], basel.y + q.livre[1], basel.z + q.livre[2] * abrir(bl, livreDireito));
-    if (bo && baseo) bo.rotation.set(baseo.x + q.outro[0], baseo.y + q.outro[1], baseo.z + q.outro[2] * abrir(bo, !livreDireito));
-    return this.inteiro ? { cabX: 0, cabY: 0, cabZ: 0 } : { cabX: q.cabX, cabY: q.cabY, cabZ: q.cabZ };
+    // o braço livre é o da mão sem objeto (com o cajado na direita, gesticula com a esquerda); abrir (z > 0) é levar
+    // a mão para fora: girar para o lado em que o braço está
+    const livreDireito = h.maoOcupada !== 'd';
+    const somar = (direito: boolean, v: [number, number, number]) => {
+      const z = v[2] * Math.sign((direito ? h.bracoD : h.bracoE).position.x);
+      if (direito) {
+        rig.bD += v[0];
+        rig.bDy = (rig.bDy ?? 0) + v[1];
+        rig.bDz += z;
+      } else {
+        rig.bE += v[0];
+        rig.bEy = (rig.bEy ?? 0) + v[1];
+        rig.bEz += z;
+      }
+    };
+    somar(livreDireito, q.livre);
+    somar(!livreDireito, q.outro);
+    return { cabX: q.cabX, cabY: q.cabY, cabZ: q.cabZ };
   }
 }

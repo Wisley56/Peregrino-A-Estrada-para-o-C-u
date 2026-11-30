@@ -17,8 +17,8 @@ describe('NPCs', () => {
   it('monta um NPC com o rig novo, os olhos na altura da cabeça e o lado direito em +x', () => {
     const h = montarNpc(identidadePadrao('f'));
     expect(h.juntas).toBeDefined();
-    expect(h.corpo).toBe(h.juntas!.tronco);
-    expect(h.bracoD!.position.x).toBeGreaterThan(0);
+    expect(h.corpo).toBe(h.juntas.tronco);
+    expect(h.bracoD.position.x).toBeGreaterThan(0);
     expect(h.alturaOlhos).toBeGreaterThan(1.3);
     expect(h.alturaOlhos).toBeLessThan(alturaTotal(identidadePadrao('f')));
     expect(h.maoOcupada).toBeUndefined();
@@ -40,12 +40,12 @@ describe('NPCs', () => {
     const antes = tamanhoDoCache();
     const a = montarNpc(identidadePadrao('m')), b = montarNpc(identidadePadrao('m'));
     expect(tamanhoDoCache() - antes).toBeLessThanOrEqual(1);
-    const ga = (a.juntas!.tronco.children[0] as THREE.Mesh).geometry;
-    const gb = (b.juntas!.tronco.children[0] as THREE.Mesh).geometry;
+    const ga = (a.juntas.tronco.children[0] as THREE.Mesh).geometry;
+    const gb = (b.juntas.tronco.children[0] as THREE.Mesh).geometry;
     expect(ga).toBe(gb);
-    expect(a.juntas!.tronco.children[0].userData.compartilhada).toBe(true);
+    expect(a.juntas.tronco.children[0].userData.compartilhada).toBe(true);
     // malhas diferentes: cada NPC pode girar, esconder e tirar a sombra das suas
-    expect(a.juntas!.tronco.children[0]).not.toBe(b.juntas!.tronco.children[0]);
+    expect(a.juntas.tronco.children[0]).not.toBe(b.juntas.tronco.children[0]);
   });
 
   it('o gesto se soma à pose do passo, abrindo o braço para o lado dele', () => {

@@ -45,19 +45,17 @@ export function fabricaDe(visual: DefNpc['visual'], postura?: DefNpc['pose']): (
   if (!postura) return montar;
   return () => {
     const h = montar();
-    if (h.juntas) {
-      // já nasce na postura (o retrato e o primeiro quadro não passam pelos braços caídos)
-      const pose = poseDePasso(0, 0, 0, !!h.idoso, true);
-      postura(pose, 0);
-      aplicarMembros(h.juntas, pose, 1);
-      aplicarCorpo(h.juntas, pose, 1);
-    }
+    // já nasce na postura (o retrato e o primeiro quadro não passam pelos braços caídos)
+    const pose = poseDePasso(0, 0, 0, h.idoso, true);
+    postura(pose, 0);
+    aplicarMembros(h.juntas, pose, 1);
+    aplicarCorpo(h.juntas, pose, 1);
     return h;
   };
 }
 
-/** Um santo da história (os de modelo próprio contam, até a migração terminar). */
-export const ehSanto = (d: DefNpc) => d.santo ?? typeof d.visual === 'function';
+/** Um santo da história (some enquanto a região dele dorme). */
+export const ehSanto = (d: DefNpc) => !!d.santo;
 
 const ALCANCE_OLHAR = 9;
 const LIMITE_CABECA = 1.0;
@@ -127,8 +125,6 @@ export class Npc {
     this.raiz.position.copy(this.pos);
     this.raiz.rotation.y = rumo;
     this.gestos = new Gesticulador(this.humano);
-    // no rig novo a inclinação vem da pose (a postura soma a dela a cada quadro)
-    this.inclinacaoCabeca = this.humano.juntas ? 0 : this.humano.cabeca.rotation.x;
     Npc.todos.push(this);
   }
 
@@ -160,15 +156,12 @@ export class Npc {
     this.rumoBase = Math.atan2(dx, dz);
     this.andando = true;
     this.raiz.position.copy(this.pos);
-    // o modelo antigo não tem pernas: o passo é um balanço
-    if (!this.humano.juntas) this.raiz.position.y += Math.abs(Math.sin(this.t * 8)) * 0.035;
     this.velocidade = vel;
     return false;
   }
 
-  private inclinacaoCabeca: number;
   private olharY = 0;
-  /** O passo do rig novo: a fase, a amplitude (0 parado … 1 andando) e a velocidade do último `andarPara`. */
+  /** O passo: a fase, a amplitude (0 parado … 1 andando) e a velocidade do último `andarPara`. */
   private fase = 0;
   private passoK = 0;
   private velocidade = 1.8;
@@ -176,7 +169,7 @@ export class Npc {
   private comSombra = true;
   /**
    * Uma pose da cena por cima do passo e dos gestos (impor as mãos, erguer os braços): mexe na pose antes de ela ir
-   * para as juntas. Só no rig novo.
+   * para as juntas.
    */
   ajustePose: ((pose: Pose, t: number) => void) | null = null;
 
@@ -211,22 +204,20 @@ export class Npc {
     this.t += dt;
     const dx = jogador.x - this.pos.x, dz = jogador.z - this.pos.z;
     const j = this.humano.juntas;
-    if (j) {
-      // longe: sem sombra, e a animação vai rareando até congelar (quem está andando ou falando nunca congela)
-      const d2 = dx * dx + dz * dz;
-      const sombra = d2 < SOMBRA * SOMBRA;
-      if (sombra !== this.comSombra) {
-        this.comSombra = sombra;
-        this.humano.raiz.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.castShadow = sombra) : undefined));
-      }
-      if (!this.falando && !this.andando && d2 > PERTO * PERTO) {
-        this.quadro = (this.quadro + 1) % 4;
-        if (d2 > LONGE * LONGE || this.quadro !== 0) return;
-        this.humano.corpo.scale.y = 1 + Math.sin(this.t * 1.6) * 0.008;
-        return;
-      }
+    // longe: sem sombra, e a animação vai rareando até congelar (quem está andando ou falando nunca congela)
+    const d2 = dx * dx + dz * dz;
+    const sombra = d2 < SOMBRA * SOMBRA;
+    if (sombra !== this.comSombra) {
+      this.comSombra = sombra;
+      this.humano.raiz.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.castShadow = sombra) : undefined));
     }
-    const perto = dx * dx + dz * dz < ALCANCE_OLHAR * ALCANCE_OLHAR;
+    if (!this.falando && !this.andando && d2 > PERTO * PERTO) {
+      this.quadro = (this.quadro + 1) % 4;
+      if (d2 > LONGE * LONGE || this.quadro !== 0) return;
+      this.humano.corpo.scale.y = 1 + Math.sin(this.t * 1.6) * 0.008;
+      return;
+    }
+    const perto = d2 < ALCANCE_OLHAR * ALCANCE_OLHAR;
     const paraJogador = Math.atan2(dx, dz);
     // o corpo vira devagar; a cabeça vai na frente, até um limite
     const alvoCorpo = this.andando || this.fixo ? this.rumoBase : this.falando ? paraJogador : perto ? this.rumoBase + angulo(paraJogador - this.rumoBase) * 0.5 : this.rumoBase;
@@ -236,26 +227,21 @@ export class Npc {
     this.olharY += (alvoCabeca - this.olharY) * Math.min(1, dt * 5);
     // respiração e os gestos de conversa (a cabeça soma o gesto ao olhar)
     this.humano.corpo.scale.y = 1 + Math.sin(this.t * 1.6) * 0.008;
-    let inclinacao = this.inclinacaoCabeca;
-    let g: { cabX: number; cabY: number; cabZ: number };
-    if (j) {
-      // o rig novo: o passo (ou o parado, com a troca de peso), com o gesto por cima
-      const alvo = this.andando ? Math.min(1, this.velocidade / 5) : 0;
-      this.passoK += (alvo - this.passoK) * Math.min(1, dt * (alvo > this.passoK ? 8 : 6));
-      if (this.passoK > 0.02) this.fase += dt * Math.max(this.velocidade, 1.2) * 2.3;
-      const idoso = !!this.humano.idoso;
-      const pose = poseDePasso(this.fase, this.passoK * (idoso ? 0.7 : 1), this.t, idoso, !this.andando);
-      this.def.pose?.(pose, this.t);
-      const fixos = this.def.bracosFixos ? { bD: pose.bD, bE: pose.bE, bDz: pose.bDz, bEz: pose.bEz, bDy: pose.bDy, bEy: pose.bEy } : null;
-      g = this.gestos.atualizar(dt, pose);
-      if (fixos) Object.assign(pose, fixos);
-      this.ajustePose?.(pose, this.t);
-      // a inclinação da cabeça vem depois da postura e da cena (quem olha para o menino, quem impõe as mãos)
-      inclinacao += pose.cabecaRx;
-      aplicarMembros(j, pose, dt);
-      aplicarCorpo(j, pose, dt);
-    } else g = this.gestos.atualizar(dt);
-    cabeca.rotation.x = inclinacao + g.cabX;
+    // o passo (ou o parado, com a troca de peso), a postura dele, o gesto por cima e a pose da cena
+    const alvo = this.andando ? Math.min(1, this.velocidade / 5) : 0;
+    this.passoK += (alvo - this.passoK) * Math.min(1, dt * (alvo > this.passoK ? 8 : 6));
+    if (this.passoK > 0.02) this.fase += dt * Math.max(this.velocidade, 1.2) * 2.3;
+    const idoso = this.humano.idoso;
+    const pose = poseDePasso(this.fase, this.passoK * (idoso ? 0.7 : 1), this.t, idoso, !this.andando);
+    this.def.pose?.(pose, this.t);
+    const fixos = this.def.bracosFixos ? { bD: pose.bD, bE: pose.bE, bDz: pose.bDz, bEz: pose.bEz, bDy: pose.bDy, bEy: pose.bEy } : null;
+    const g = this.gestos.atualizar(dt, pose);
+    if (fixos) Object.assign(pose, fixos);
+    this.ajustePose?.(pose, this.t);
+    aplicarMembros(j, pose, dt);
+    aplicarCorpo(j, pose, dt);
+    // a inclinação da cabeça vem depois da postura e da cena (quem olha para o menino, quem impõe as mãos)
+    cabeca.rotation.x = pose.cabecaRx + g.cabX;
     cabeca.rotation.y = this.olharY + g.cabY;
     cabeca.rotation.z = g.cabZ;
     cabeca.position.y = this.alturaPescoco + Math.max(0, g.cabX) * 0.012;

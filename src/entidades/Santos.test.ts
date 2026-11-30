@@ -60,13 +60,13 @@ describe('Santos de modelo próprio no rig novo', () => {
     npc.falando = true;
     npc.fala(3, 'explicar');
     for (let i = 0; i < 30; i++) npc.atualizar(1 / 30, new THREE.Vector3(1, 0, 1));
-    expect(npc.humano.bracoD!.rotation.x).toBeLessThan(-2.5);
-    expect(npc.humano.bracoE!.rotation.x).toBeLessThan(-2.5);
+    expect(npc.humano.bracoD.rotation.x).toBeLessThan(-2.5);
+    expect(npc.humano.bracoE.rotation.x).toBeLessThan(-2.5);
   });
 
   it('a postura já vem no corpo montado (o retrato não mostra os braços caídos)', () => {
     const h = fabricaDe(DULCE_COM_MENINO.visual, DULCE_COM_MENINO.pose)();
-    expect(h.bracoD!.rotation.x).toBeLessThan(-0.9);
+    expect(h.bracoD.rotation.x).toBeLessThan(-0.9);
     // o menino vai junto, no colo
     let malhas = 0;
     h.raiz.traverse((o) => void ((o as THREE.Mesh).isMesh && malhas++));

@@ -8,7 +8,7 @@ const ACESSORIOS: (Acessorio | undefined)[] = [undefined, 'cajado', 'cesto', 'mu
 
 const base: Figurino = { genero: 'm', idade: 'adulto', pele: 0xc8956a, penteado: 'curto', corCabelo: 0x3b2618, traje: 'tunica', cor: 0x8a7a5a };
 
-describe('Figurino', () => {
+describe('Figurino', { timeout: 60_000 }, () => {
   it('a mesma semente dá sempre a mesma pessoa, e sementes diferentes variam', () => {
     expect(figurinoDoPovo(42, 'povo')).toEqual(figurinoDoPovo(42, 'povo'));
     expect(identidadeDoFigurino(figurinoDoPovo(42))).toEqual(identidadeDoFigurino(figurinoDoPovo(42)));

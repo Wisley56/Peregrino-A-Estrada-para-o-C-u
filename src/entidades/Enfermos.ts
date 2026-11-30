@@ -59,7 +59,7 @@ export function registrarRetratosDosEnfermos() {
 }
 
 /** Para que lado o braço abre (+1 o direito, em +x; −1 o esquerdo). */
-const lado = (b: THREE.Object3D | undefined) => Math.sign(b?.position.x ?? 0);
+const lado = (b: THREE.Object3D) => Math.sign(b.position.x);
 
 /**
  * Nas costas de quem carrega (o peregrino): de pé atrás dele, os braços por cima dos ombros e a cabeça caída de
@@ -69,13 +69,13 @@ const lado = (b: THREE.Object3D | undefined) => Math.sign(b?.position.x ?? 0);
  * sem isso a cabeça passaria muito do chapéu.
  */
 export function nasCostas(h: Humano, f: Figurino): THREE.Group {
-  const m = h.m!;
+  const m = h.m;
   const extra = f.idade === 'crianca' ? 1 : 0.8;
   const ombro = (alturaQuadril(m) + m.bracoY) * F * extra;
   h.raiz.scale.setScalar(extra);
   h.raiz.position.set(0, 0.04 - ombro, -(0.2125 + (m.tronco.d / 2) * F * extra + 0.06));
   h.raiz.rotation.x = -0.04;
-  for (const b of [h.bracoD, h.bracoE]) b?.rotation.set(-1.45, 0, -0.22 * lado(b));
+  for (const b of [h.bracoD, h.bracoE]) b.rotation.set(-1.45, 0, -0.22 * lado(b));
   h.cabeca.rotation.set(0.04, 0.35, 0.22);
   const g = new THREE.Group();
   g.add(h.raiz);
@@ -87,13 +87,13 @@ export function nasCostas(h: Humano, f: Figurino): THREE.Group {
  * cabeça para -z e o rosto virado de lado.
  */
 export function deitado(h: Humano, base = 0.25): THREE.Group {
-  const m = h.m!;
+  const m = h.m;
   const altura = (alturaQuadril(m) + m.tronco.h + m.cabeca.h) * F;
   // deitado, o "para trás" do corpo vira o "para baixo": as costas (meia profundidade do tronco) encostam na base
   h.raiz.rotation.x = -Math.PI / 2;
   h.raiz.position.set(0, base + (m.tronco.d / 2) * F, altura / 2);
   h.cabeca.rotation.y = 0.5;
-  for (const b of [h.bracoD, h.bracoE]) b?.rotation.set(0, 0, 0.12 * lado(b));
+  for (const b of [h.bracoD, h.bracoE]) b.rotation.set(0, 0, 0.12 * lado(b));
   const g = new THREE.Group();
   g.add(h.raiz);
   return g;
